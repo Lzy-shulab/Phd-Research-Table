@@ -1,11 +1,12 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { ArrowUpRight, BookOpen, CheckCheck, Clock3, Pencil, Trash2 } from 'lucide-react'
 import type { Paper, Task } from '../../../shared/types'
 import { checkinAbsenceLabels, checkinAbsenceMinutes, type CheckinAbsenceEntry, type CheckinEntry } from '../../../shared/reports'
 import { checkinDayParts, formatDuration, isOpenCheckin } from '../../../domain/reports'
 import { calendarDayMark } from '../../../domain/work-calendar'
 import { useWorkbench } from '../../stores/workbench'
-import { useLibrary } from '../../stores/library'
+import { openPaperLink } from '../../hooks/use-record-request'
 import { Button } from '../ui/button'
 
 export function ReportDayDetails({ date, papers = [], tasks = [], checkins, edit, remove, absence }: {
@@ -15,16 +16,19 @@ export function ReportDayDetails({ date, papers = [], tasks = [], checkins, edit
 }) {
   const reduced = useReducedMotion(), mark = calendarDayMark(date)
   const minutes = checkins?.flatMap(checkinDayParts).filter(part => part.date === date).reduce((sum, part) => sum + part.minutes, 0) ?? 0
-  const openPaper = (paper: Paper) => {
-    useWorkbench.getState().setSection('literature')
-    if (paper.sourcePath) useLibrary.getState().openPaper(paper.id)
-    else requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('workbench:open-literature-record', { detail: paper.id })))
-  }
   return <motion.div key={date} className="report-day-detail" initial={reduced ? false : { opacity: 0.6, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
-    <header><h3><time dateTime={date}>{Number(date.slice(5, 7))}月{Number(date.slice(8))}日</time><span>{new Date(`${date}T12:00:00`).toLocaleDateString('zh-CN', { weekday: 'long' })}</span></h3><span className={`report-day-kind is-${mark.kind}`}>{mark.label}</span></header>
+    <header>
+      <h3>
+        <time dateTime={date} aria-label={`${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`}>
+          <b>{date.slice(8)}</b>
+          <span>{Number(date.slice(5, 7))}月<small>{new Date(`${date}T12:00:00`).toLocaleDateString('zh-CN', { weekday: 'long' })}</small></span>
+        </time>
+      </h3>
+      <span className={`report-day-kind is-${mark.kind}`}>{mark.label}</span>
+    </header>
     <p className="report-day-summary" aria-live="polite">{checkins ? absence ? `${checkinAbsenceLabels[absence.kind]} · 目标扣除 ${formatDuration(checkinAbsenceMinutes)}` : `当天投入 ${formatDuration(minutes)}` : `读完 ${papers.length} 篇 · 完成 ${tasks.length} 项`}</p>
     <div className="report-day-items">
-      {papers.map(paper => <button className="report-source-row" key={paper.id} onClick={() => openPaper(paper)}><BookOpen size={16} /><span><strong>{paper.title}</strong><small>文献阅读{paper.authors ? ` · ${paper.authors}` : ''}</small></span><ArrowUpRight size={14} /></button>)}
+      {papers.map(paper => <button className="report-source-row" key={paper.id} onClick={() => openPaperLink(paper)}><BookOpen size={16} /><span><strong>{paper.title}</strong><small>文献阅读{paper.authors ? ` · ${paper.authors}` : ''}</small></span><ArrowUpRight size={14} /></button>)}
       {tasks.map(task => <button className="report-source-row" key={task.id} onClick={() => { const store = useWorkbench.getState(); store.setSection('planner'); store.navigate('all'); store.selectTask(task.id) }}><CheckCheck size={16} /><span><strong>{task.title}</strong><small>研究计划 · 已完成</small></span><ArrowUpRight size={14} /></button>)}
       {checkins?.map(entry => {
         const part = checkinDayParts(entry).find(item => item.date === date)

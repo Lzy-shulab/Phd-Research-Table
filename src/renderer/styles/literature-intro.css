@@ -1,0 +1,237 @@
+/* The paper is the stable object as the jacket opens and the text enters. */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  background: var(--overlay);
+  backdrop-filter: blur(6px);
+}
+.literature-intro {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 19;
+  width: min(1090px, calc(100vw - 84px));
+  height: min(670px, calc(100dvh - 86px));
+  outline: none;
+  border-radius: var(--r-sheet);
+  display: grid;
+  grid-template-columns: minmax(0,.82fr) minmax(0,1.18fr);
+  grid-template-rows: minmax(0,1fr);
+  color: var(--text-primary);
+}
+.literature-intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--surface-solid);
+  border-radius: inherit;
+  box-shadow: var(--elevation-modal);
+}
+.intro-illustration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  isolation: isolate;
+  z-index: 1;
+  justify-content: center;
+  padding: 30px;
+  gap: 20px;
+  position: relative;
+  border-radius: var(--r-sheet) 0 0 var(--r-sheet);
+  container: preview / size;
+}
+.intro-illustration::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background: linear-gradient(145deg,var(--surface-secondary),var(--surface-companion));
+  border-radius:inherit;
+}
+.intro-card-frame { position:relative; width:min(100cqw, 61cqh); aspect-ratio:2/3; }
+.intro-paper { border-radius:16px; }
+.intro-paper .folio-leaf { height:83%; }
+.intro-paper .folio-leaf .pdf-cover img { object-position: center; }
+.intro-paper .folio-edition { height:11%; }
+.intro-paper .folio-jacket { transform: translateY(108%); }
+.intro-position { margin:0; font-size:var(--font-small); color:var(--text-secondary); font-variant-numeric:tabular-nums; text-align:center; }
+.intro-content { display:flex; flex-direction:column; min-width:0; padding-top:8px; }
+.intro-scroll {
+  flex:1;
+  min-height:0;
+  padding: 24px 34px 30px;
+  margin-right: 5px;
+  overflow:auto;
+  outline-offset:-3px;
+  scrollbar-gutter:stable;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  user-select:text;
+}
+.literature-intro .intro-scroll:focus-visible { outline-offset:-4px; }
+.intro-close {
+  position:absolute;
+  top:16px;
+  right:18px;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  background:var(--surface-secondary);
+  color:var(--text-secondary);
+}
+.intro-venue, .intro-reference, .intro-tags, .intro-metadata {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 12px;
+  color:var(--text-muted);
+  font-size:var(--font-small);
+  line-height:1.55;
+}
+.intro-venue { padding-right:34px; font-weight:600; color:var(--accent); }
+.intro-title {
+  margin: 12px 0 10px;
+  font: 700 clamp(21px,1.72rem,31px)/1.25 var(--font-title);
+  letter-spacing:-.018em;
+  text-wrap:pretty;
+}
+.intro-authors { margin:0; font-size:var(--font-body); line-height:1.55; color:var(--text-secondary); }
+.intro-reference, .intro-tags { margin:7px 0 0; }
+.intro-tags span { padding: 2px 8px; background:var(--fill); border-radius:6px; }
+.intro-section-heading {
+  justify-content: space-between;
+  margin: 22px 0 12px;
+  border-top:1px solid var(--divider);
+  padding-top:20px;
+}
+.intro-section-heading > button, .intro-metadata button {
+  display:inline-flex;
+  gap:6px;
+  align-items:center;
+  font-size:var(--font-small);
+  padding:3px 0;
+  color:var(--accent);
+}
+.intro-scroll h3 { font:650 max(16px,1.14rem)/1.38 var(--font-title); margin:0; }
+.intro-scroll > h3 { margin: 24px 0 9px; }
+.intro-translated-title { margin:0 0 8px; font-size:var(--font-body); font-weight:600; }
+.intro-abstract,.intro-notes {
+  font-size:max(15px,1.06rem);
+  line-height:1.72;
+  color: var(--text-secondary);
+  white-space:pre-line;
+  margin:0;
+}
+.intro-feedback { display:flex; gap:8px; align-items:center; font-size:var(--font-body); line-height:1.64; color:var(--text-muted); margin:0; }
+.intro-metadata { margin-top:18px; }
+.intro-actions {
+  gap: 9px;
+  flex-wrap:wrap;
+  padding:18px 28px 22px;
+  justify-content:start;
+  border-top:1px solid var(--divider);
+}
+.intro-actions .folio-control { background:var(--fill); box-shadow:none; border-radius:var(--r-control); }
+.intro-actions .folio-control:enabled:hover { background:var(--fill-hover); }
+.intro-actions .intro-read { min-width:8em; }
+@media (max-width:1160px), (max-height:770px) {
+  .intro-illustration { padding:22px; }
+  .intro-scroll { padding:18px 24px 24px; }
+  .intro-actions { padding:14px 22px 16px; gap:6px; }
+  .intro-actions .folio-control { padding:6px 10px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folio-card, .folio-actions .folio-control { transition: translate 190ms var(--motion-ease), box-shadow 200ms var(--motion-ease); }
+  .folio-stage:not([data-dragging]) .folio-card:hover { translate: 0 -3px; }
+  .folio-stage:not([data-dragging]) .folio-card[aria-current=true]:hover .folio-leaf { translate: 0 -1.8%; }
+  .folio-leaf { transition:translate 260ms var(--motion-ease); }
+  .folio-actions .folio-control:enabled:hover { translate:0 -2px; }
+  .folio-actions .folio-control:active { translate:0 1px; }
+  .folio-index button::after { transition:width 210ms var(--motion-ease), background 160ms, opacity 180ms; }
+  .intro-overlay[data-state=open] { animation:workspace-overlay-in 240ms var(--motion-ease) both; }
+  .intro-overlay[data-state=closed] { animation:workspace-overlay-out 215ms ease-in both; }
+  body:has(.literature-intro) .folio-card[aria-current=true] { visibility:hidden; }
+  .literature-intro[data-state=open]::before, .literature-intro[data-state=open] .intro-illustration::before {
+    animation: folio-unfold 335ms var(--motion-ease) both;
+  }
+  .literature-intro[data-state=open] :is(.intro-content,.intro-position,.intro-close) {
+    animation: folio-copy 270ms 75ms var(--motion-ease) both;
+  }
+  .literature-intro[data-state=open] .intro-paper[data-placed] {
+    animation: folio-cross 390ms cubic-bezier(.2,.8,.18,1) both;
+  }
+  .literature-intro[data-state=open] .folio-jacket { animation: folio-reveal 340ms 60ms cubic-bezier(.55,.05,.24,1) both; }
+  .literature-intro[data-state=closed] { animation:folio-fold 295ms linear both; pointer-events:none; }
+  .literature-intro[data-state=closed] :is(.intro-content,.intro-position,.intro-close) { animation:workspace-overlay-out 100ms ease-out both; }
+  .literature-intro[data-state=closed]::before, .literature-intro[data-state=closed] .intro-illustration::before {
+    animation:workspace-overlay-out 165ms 45ms ease-in both;
+  }
+  .literature-intro[data-state=closed] .intro-paper[data-placed] { animation:folio-return 245ms 45ms cubic-bezier(.34,.04,.35,1) both; }
+  .literature-intro[data-state=closed] .folio-jacket { animation:folio-tuck 217ms ease-out both; }
+  .dialog-content.reader-dialog.from-intro[data-state=open] { animation:none; }
+  .dialog-content.reader-dialog.from-intro[data-state=open]:not(.awaiting-page)
+    :is(.reader-toolbar,.reader-notes-panel,.reader-footer,.dialog-title,.dialog-close) {
+    animation: workspace-overlay-in 155ms 85ms ease-out both;
+  }
+  .dialog-content.reader-dialog.from-intro[data-state=closed] {
+    animation: reader-into-paper 245ms linear both;
+    pointer-events:none;
+  }
+  .dialog-content.reader-dialog.from-intro[data-state=closed] :is(.reader-toolbar,.reader-notes-panel,.reader-footer,.dialog-title,.dialog-close) {
+    animation: workspace-overlay-out 110ms ease-out both;
+  }
+}
+@keyframes folio-unfold {
+  from { opacity:0; transform:translateX(7%) scale(.91); }
+  to { opacity:1; transform:none; }
+}
+@keyframes folio-copy {
+  from { opacity:0; transform:translateX(-18px); }
+  to { opacity:1; transform:none; }
+}
+@keyframes folio-cross {
+  from { transform:translate3d(var(--from-x),var(--from-y),0) scale(var(--from-w),var(--from-h)); }
+  to { transform:none; }
+}
+/* Separate return timelines restart even when the entrance has already finished. */
+@keyframes folio-return {
+  from { transform:none; }
+  to { transform:translate3d(var(--from-x),var(--from-y),0) scale(var(--from-w),var(--from-h)); }
+}
+@keyframes folio-reveal { from { transform:translateY(0); } to { transform:translateY(108%); } }
+@keyframes folio-tuck { from { transform:translateY(108%); } to { transform:translateY(0); } }
+@keyframes folio-fold { 0%,94% { opacity:1; } to { opacity:.96; } }
+/* Keep only one page visible right through the final frame. */
+@keyframes reader-into-paper {
+  0%,55% { background-color:var(--surface-workspace); box-shadow:var(--elevation-modal); }
+  to { background-color:transparent; box-shadow:none; }
+}
+body:has(.reader-dialog.from-intro[data-state=closed]) .intro-paper .folio-leaf { visibility:hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .reader-dialog.from-intro[data-state=closed] .reader-scroll {
+    transition:background-color 95ms 133ms ease-out, box-shadow 95ms 133ms ease-out;
+    background-color:transparent;
+    box-shadow:none;
+  }
+}
+.dialog-content.reader-dialog.from-intro.awaiting-page[data-state=open],
+.dialog-overlay:has(+ .reader-dialog.from-intro.awaiting-page) { opacity:0; animation:none; pointer-events:none; }
+.reader-dialog.from-intro .pdf-page { transform-origin:0 0; }
+body:has(.reader-dialog.awaiting-page) .intro-read > svg { display:none; }
+body:has(.reader-dialog.awaiting-page) .intro-read::before {
+  content:'';
+  width:17px;
+  height:17px;
+  border:2px solid currentColor;
+  border-top-color:transparent;
+  border-radius:50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.reader-dialog.awaiting-page) .intro-read::before { animation:workspace-spin .85s linear infinite; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .intro-overlay { backdrop-filter:none; }
+  .folio-actions .folio-control.folio-control:not(.folio-introduce) { background:var(--surface-solid); }
+}

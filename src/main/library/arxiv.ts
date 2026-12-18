@@ -117,7 +117,7 @@ export class ArxivDailyService {
     private readonly changed: () => void, private readonly directory: string | (() => string), dependencies?: Partial<Dependencies>) {
     this.dependencies = { fetch: researchFetch, now: () => new Date(),
       wait: async (ms, signal) => { await delay(ms, undefined, { signal }) },
-      translate: async () => { throw new DomainError('UNAVAILABLE', '请先到设置 → AI 助手配置模型与 API，再重试摘要翻译。') }, ...dependencies }
+      translate: async () => { throw new DomainError('UNAVAILABLE', '请先到「设置 → 小研 AI 设置」配置模型与 API，再重试摘要翻译。') }, ...dependencies }
     const settings = arxivSettingsSchema.safeParse(readJson(repo, 'arxiv.settings', defaultArxivSettings))
     this.settings = settings.success ? settings.data : structuredClone(defaultArxivSettings)
     const runs = readJson<ArxivRun[]>(repo, 'arxiv.runs', [])

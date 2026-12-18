@@ -1,44 +1,10 @@
-:root { font:500 16px/24px 'Manrope Variable','Microsoft YaHei UI',sans-serif; color:var(--ink); color-scheme:dark; }
-* { box-sizing:border-box; }
-body { margin:0; background:transparent; overflow:hidden; pointer-events:none; }
-nav { display:grid; gap:8px; padding:8px 0 8px 4px; max-height:100vh; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
-#rail-shortcuts { display:grid; gap:8px; }
-#rail-shortcuts:not(:has(button:not([hidden]))), [hidden] { display:none !important; }
-.rail-slot { position:relative; overflow:clip; }
-.rail-slot:has(> #workbench) { margin-top:8px; }
-
-/* Show the last 60px of each note until it expands to the left. */
-.rail-note {
-  position:relative; width:172px; min-height:64px; margin-left:auto; padding:8px 12px;
-  display:flex; align-items:center; gap:12px;
-  font:inherit; color:inherit; text-align:left; cursor:pointer; pointer-events:auto;
-  border:1px solid var(--edge); border-right:0; border-radius:16px 0 0 16px;
-  background:var(--glass); transform:translateX(112px);
-  transition:background-color .18s ease-out,transform .24s cubic-bezier(.22,1,.36,1) .12s;
-}
-.rail-note:is(:hover,:focus-visible,.is-dragging) { transform:translateX(0); transition:background-color .18s ease-out,transform .32s cubic-bezier(.22,1,.36,1); }
-.rail-note.is-docked { transform:translateX(112px); transition:background-color .18s ease-out,transform .22s cubic-bezier(.22,1,.36,1); }
-.rail-note.is-docked .rail-copy { opacity:0; transition:opacity .12s ease-out; }
-.rail-note:hover { background:color-mix(in srgb,var(--panel-base) 93%,var(--ink)); }
-.rail-note[aria-pressed=true] { background:color-mix(in srgb,var(--panel-base) 79%,var(--accent)); }
-.rail-note:active { background:color-mix(in srgb,var(--panel-base) 87%,var(--accent)); }
-.rail-note::before { content:''; position:absolute; left:3px; top:50%; width:3px; height:16px; border-radius:var(--radius-pill); background:var(--accent); opacity:0; transform:translateY(-50%) scaleY(.55); transition:opacity 130ms ease-out,transform 180ms cubic-bezier(.22,1,.36,1); pointer-events:none; }
-.rail-note[aria-pressed='true']::before { opacity:1; transform:translateY(-50%) scaleY(1); }
-.rail-note:focus-visible { outline:2px solid var(--focus); outline-offset:-4px; }
-.rail-symbol { width:40px; height:40px; display:grid; place-items:center; flex-shrink:0; color:var(--accent); transition:scale 140ms cubic-bezier(.22,1,.36,1); }
-.rail-note:active .rail-symbol { scale:.92; transition-duration:85ms; }
-.rail-symbol > svg:not(.dual-orbit) { width:28px; height:28px; }
-.rail-copy { min-width:0; flex:1; display:grid; white-space:nowrap; opacity:0; transition:opacity .14s ease-out .06s; }
-.rail-note:is(:hover,:focus-visible,.is-dragging) .rail-copy { opacity:1; transition:opacity .2s ease-out .04s; }
-.rail-detail { display:flex; gap:12px; font-size:14px; line-height:20px; color:var(--muted); font-variant-numeric:tabular-nums; }
-:root[data-panel-open=true] .rail-note,
-.rail-slot:has(:is(.rail-water,.rail-notice):not([hidden])) > .rail-note { transform:translateX(112px); transition:background-color .18s ease-out,transform .22s cubic-bezier(.22,1,.36,1); }
-:root[data-panel-open=true] .rail-copy,
-.rail-slot:has(:is(.rail-water,.rail-notice):not([hidden])) .rail-copy { opacity:0; transition:opacity .12s ease-out; }
+* { box-sizing: border-box; }
+body { margin: 0; background: transparent; overflow: hidden; pointer-events: none; user-select: none; }
+[hidden], #rail-shortcuts:not(:has(button:not([hidden]))) { display: none !important; }
 #codex-status { display:block; overflow:hidden; text-overflow:ellipsis; font-size:12px; line-height:20px; }
 .codex-quota-dial { width:40px; height:40px; overflow:visible; }
 .codex-quota-dial circle { fill:none; }
-.codex-quota-track { stroke:var(--edge); stroke-width:2.8; }
+.codex-quota-track { stroke:color-mix(in srgb,var(--muted) 70%,var(--panel-base)); stroke-width:2.8; }
 .codex-quota-value { transform:rotate(-90deg); transform-origin:24px 24px; stroke-linecap:round; stroke-width:3; transition:stroke-dashoffset .7s cubic-bezier(.22,1,.36,1),opacity .2s ease-out; }
 .codex-week-value { stroke:var(--accent); opacity:.2; }
 .codex-five-hour-value { stroke:var(--positive); opacity:.2; }
@@ -48,7 +14,7 @@ nav { display:grid; gap:8px; padding:8px 0 8px 4px; max-height:100vh; overflow-y
 .is-urgent .codex-quota-value { stroke:var(--caution); }
 .dual-orbit { width:40px; height:40px; fill:none; stroke-width:3; transform:rotate(-90deg); }
 .dual-orbit circle { stroke-linecap:round; transition:stroke-dashoffset .5s cubic-bezier(.22,1,.36,1); }
-.orbit-track { stroke:var(--edge); }
+.orbit-track { stroke:color-mix(in srgb,var(--muted) 70%,var(--panel-base)); }
 #week-orbit { stroke:var(--accent); } #month-orbit { stroke:var(--positive); }
 #week-value { color:var(--accent); } #month-value { color:var(--positive); }
 .is-complete .rail-symbol,.is-available .rail-symbol,.is-available .rail-detail { color:var(--positive); }
@@ -57,16 +23,16 @@ nav { display:grid; gap:8px; padding:8px 0 8px 4px; max-height:100vh; overflow-y
 #workbench:hover .rail-launch-symbol svg { transform:scale(1.08); }
 .rail-note.is-opening .rail-symbol { animation:rail-opening .8s cubic-bezier(.22,1,.36,1) infinite alternate; }
 @keyframes rail-opening { from { opacity:.45; transform:scale(.9); } to { opacity:1; transform:scale(1); } }
-.rail-progress { display:none; position:absolute; width:40px; height:40px; left:12px; top:12px; transform:rotate(-90deg); fill:none; stroke:var(--edge); stroke-width:2.5; }
+.rail-progress { display:none; position:absolute; width:26px; height:26px; left:3px; top:23px; transform:rotate(-90deg); fill:none; stroke:var(--line); stroke-width:2.5; }
 .rail-progress #reading-progress { stroke:var(--accent); stroke-linecap:round; transition:stroke-dashoffset .5s cubic-bezier(.22,1,.36,1); }
 .is-translating .rail-progress { display:block; }
-.is-translating .rail-reading-icon svg { width:20px; height:20px; }
+.is-translating .rail-reading-icon svg { width:17px; height:17px; }
 .is-translating .rail-detail { color:var(--accent); }
 .is-unknown .rail-reading-icon { animation:reading-pulse 1.4s cubic-bezier(.22,1,.36,1) infinite alternate; }
 .is-dragging { background:color-mix(in srgb,var(--panel-base) 76%,var(--positive)); outline:2px solid var(--positive); outline-offset:-3px; }
 
 .rail-water,.rail-notice {
-  position:absolute; inset:0 68px auto auto; width:204px; min-height:64px; z-index:1;
+  position:absolute; inset:4px calc(var(--rail-peek,32px) + 8px) auto auto; width:204px; min-height:64px; z-index:1;
   display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 9px;
   border:1px solid color-mix(in srgb,var(--info) 29%,var(--panel-base)); border-radius:16px;
   background:color-mix(in srgb,var(--panel-base) 91%,var(--info));
@@ -78,7 +44,6 @@ nav { display:grid; gap:8px; padding:8px 0 8px 4px; max-height:100vh; overflow-y
   border-color:color-mix(in srgb,var(--notice-tone) 33%,var(--panel-base));
   background:color-mix(in srgb,var(--panel-base) 91%,var(--notice-tone));
 }
-.rail-slot:has(.rail-notice:not([hidden])) > .rail-water { right:300px; }
 .rail-notice[data-kind=checkin] { --notice-tone:var(--caution); }
 .rail-notice[data-kind=gpu] { --notice-tone:var(--positive); }
 .rail-notice[data-kind=task] { --notice-tone:var(--theme-accent); }
@@ -118,7 +83,7 @@ nav { display:grid; gap:8px; padding:8px 0 8px 4px; max-height:100vh; overflow-y
 .rail-alert:empty { display:none; }
 @keyframes reading-pulse { from { opacity:.4; } to { opacity:1; } }
 @media (prefers-reduced-motion: reduce) {
-  .rail-note,.rail-note::before,.rail-symbol,.rail-copy,.rail-progress #reading-progress,.dual-orbit circle,.codex-quota-value,#codex-dial-needle,.rail-launch-symbol svg { transition:none !important; }
+  .rail-note,.rail-symbol,.rail-progress #reading-progress,.dual-orbit circle,.codex-quota-value,#codex-dial-needle,.rail-launch-symbol svg { transition:none !important; }
   .rail-note:active .rail-symbol { scale:none; }
   #workbench:hover .rail-launch-symbol svg { transform:none; }
   .is-unknown .rail-reading-icon,.rail-note.is-opening .rail-symbol { animation:none; }

@@ -1,0 +1,182 @@
+/* The artwork and the typesetting stay separate, including at print scale. */
+.edition-sheet {
+  container: edition / inline-size;
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: #fffdf3;
+  border-radius: inherit;
+  overflow: hidden;
+  text-align: left;
+  background: #0d2530;
+  isolation: isolate;
+  font-family: var(--font-ui);
+}
+.edition-sheet > img, .edition-thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+.edition-sheet > img { position: absolute; inset: 0; z-index: -2; }
+.edition-sheet::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg,#041222bc, transparent 18%, transparent 49%, #03101c38 63%, #020e19a1 100%);
+  box-shadow: inset 0 1px 1px #ffffff4d, inset 0 -1px 1px #02101252;
+  border-radius: inherit;
+}
+.edition-byline {
+  display: flex;
+  gap: 5%;
+  justify-content: space-between;
+  position: absolute;
+  inset: 5% 6.8% auto;
+  font-size: 4.45cqi;
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: 0 1px 3px #010919bf;
+}
+.edition-byline span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.edition-byline time { font-variant-numeric: tabular-nums; }
+.edition-lettering {
+  position: absolute;
+  inset: auto 6.8% 5.4%;
+  display: grid;
+  gap: 2.1cqi;
+  grid-template-columns: minmax(0,1fr);
+  text-shadow: 0 1px 5px #020c1a55;
+}
+.edition-name {
+  font: 700 13cqi/1.06 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.036em;
+}
+[data-edition='forecast'] .edition-name { font-size: 12.2cqi; }
+[data-edition='aerial'] .edition-name { font-size: 11cqi; }
+[data-edition='grotto'] .edition-name { font-size: 10.2cqi; }
+.edition-subject { font-size: 5.25cqi; font-weight: 550; letter-spacing: .055em; }
+.edition-authors {
+  margin-top: 1.4cqi;
+  padding-top: 3.6cqi;
+  border-top: 1px solid #fffbe580;
+  font-size: 4.05cqi;
+  line-height: 1.32;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container edition (max-width: 207px) {
+  .edition-byline { font-size: 5.3cqi; }
+  .edition-authors { display: none; }
+  .edition-subject { font-size: 5.9cqi; }
+  .edition-lettering { bottom: 8%; }
+}
+.fan-slot:has([data-edition='forecast']) { --reflection: #0083ca; }
+.fan-slot:has([data-edition='grotto'],[data-edition='traffic']) { --reflection: #e69726; }
+.fan-slot:has([data-edition='smoke']) { --reflection: #9a689d; }
+.fan-slot:has([data-edition='aerial']) { --reflection: #00a678; }
+.fan-slot:has([data-edition='plume'],[data-edition='ember']) { --reflection: #de4c1c; }
+.publication-cover:has(.edition-thumbnail) { aspect-ratio: 3/4; border-radius: 7px; }
+.edition-preview { gap: 14px; }
+.edition-window {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.edition-proof {
+  width: min(100cqw,75cqh);
+  aspect-ratio: 3/4;
+  position: relative;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px -3px #08162938, 0 18px 32px -12px #02173155;
+}
+.edition-proof[data-page='true'] { visibility: hidden; }
+.edition-page { position: absolute; inset: 0; }
+.edition-page .pdf-cover { width: 100%; height: 100%; background: transparent; box-shadow: none; }
+.edition-page .pdf-cover img { object-fit: contain; width: 100%; height: 100%; filter: drop-shadow(0 4px 9px #0d233328); }
+.edition-swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: var(--surface-solid);
+  box-shadow: var(--elevation-control);
+  color: var(--text-primary);
+  font-size: var(--font-small);
+  font-weight: 550;
+}
+.edition-swap:hover { color: var(--accent); background: var(--accent-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .edition-sheet > img { transition: transform 450ms var(--motion-ease); }
+  .fan-stage:not([data-dragging]) .fan-card[aria-current=true]:hover .edition-sheet > img { transform: scale(1.035); }
+  .edition-proof[data-page=false], .edition-page { animation: edition-develop 240ms var(--motion-ease); }
+}
+@keyframes edition-develop {
+  from { opacity: 0; transform: perspective(880px) rotateY(-8deg) scale(.975); }
+  to { opacity: 1; transform: perspective(880px) rotateY(0) scale(1); }
+}
+
+/* Only the printed sheet travels. The rest of the dialog stays in the
+   destination coordinate system so its type is never skewed or doubled. */
+@media (prefers-reduced-motion: no-preference) {
+  .publication-bookcase[data-artwork] .fan-card[aria-current=true],
+  .publication-bookcase[data-artwork] .publication-book[data-artwork-origin] .publication-cover { opacity: 0; }
+  :root .book-detail.illustrated-detail {
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    isolation: isolate;
+  }
+  .illustrated-detail::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(105deg, var(--surface-secondary), var(--surface-solid) 66%);
+    box-shadow: var(--elevation-modal);
+    animation: folio-unfold 300ms var(--motion-ease) both;
+  }
+  .illustrated-detail .edition-preview {
+    overflow:visible;
+    background:transparent;
+    position:relative;
+    z-index:1;
+  }
+  .illustrated-detail .book-detail-information {
+    background:transparent;
+    animation:folio-copy 260ms 80ms var(--motion-ease) both;
+  }
+  .illustrated-detail .book-detail-actions { background:transparent; }
+  .illustrated-detail .edition-proof { animation:none; }
+  .illustrated-detail .edition-proof[data-placed] {
+    animation: folio-cross 390ms cubic-bezier(.22,.76,.23,1) both;
+  }
+  .illustrated-detail .edition-swap, .illustrated-detail .book-detail-close {
+    animation:workspace-overlay-in 200ms 125ms both;
+  }
+  .illustrated-detail[data-state=closed] :is(.book-detail-information,.book-detail-close,.edition-swap,.edition-page) {
+    animation:workspace-overlay-out 105ms ease-out both;
+  }
+  .illustrated-detail[data-state=closed]::before { animation:workspace-overlay-out 155ms 35ms ease-in both; }
+  .illustrated-detail[data-state=closed] .edition-proof[data-placed] {
+    visibility:visible;
+    animation: folio-return 245ms 45ms cubic-bezier(.34,.04,.35,1) both;
+  }
+}

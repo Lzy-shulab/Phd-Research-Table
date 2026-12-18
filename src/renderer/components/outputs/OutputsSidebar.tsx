@@ -1,9 +1,12 @@
+import { useShallow } from 'zustand/react/shallow'
 import { Award, CalendarDays, Library } from 'lucide-react'
 import { useLibrary } from '../../stores/library'
 import { cn } from '../../lib/utils'
 
 export function OutputsSidebar() {
-  const { papers, outputYear, outputJournal, filterOutputs } = useLibrary()
+  const { papers, outputYear, outputJournal, filterOutputs } = useLibrary(useShallow(({ papers, outputYear, outputJournal, filterOutputs }) => ({
+    papers, outputYear, outputJournal, filterOutputs
+  })))
   const publications = papers.filter((p) => p.collection === 'publication')
   const years = [...new Set(publications.map((p) => p.publishedDate.slice(0, 4)))].filter(Boolean).sort().reverse()
   const journals = [...new Set(publications.map((p) => p.journal))].filter(Boolean).sort((a, b) => a.localeCompare(b))

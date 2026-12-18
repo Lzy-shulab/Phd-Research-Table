@@ -63,7 +63,10 @@ try {
   assert.equal(imported.ok, true)
   assert.equal(imported.data.added, 1)
   await page.waitForFunction(() => document.querySelector('.pdf-cover img')?.complete)
-  await page.getByRole('button', { name: '原文', exact: true }).click()
+  await page.locator('.folio-card[aria-current=true]').click()
+  await page.locator('.literature-intro .intro-title').waitFor()
+  assert.equal(await page.locator('.reader-dialog').count(), 0)
+  await page.locator('.intro-read').click()
   await page.waitForFunction(() => document.querySelector('.textLayer')?.textContent?.includes('Research'))
   const pdf = await page.locator('.pdf-page').evaluate((host) => {
     const spans = Array.from(host.querySelectorAll('.textLayer span')).filter((span) => span.textContent.trim())

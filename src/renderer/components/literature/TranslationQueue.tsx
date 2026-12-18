@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { ArrowDown, ArrowUp, Check, ChevronDown, CircleAlert, Languages, Pause, Play, RotateCcw, X } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import type { Paper } from '../../../shared/types'
 import { useLibrary } from '../../stores/library'
 import { libraryAction } from '../../stores/library'
@@ -27,8 +28,19 @@ export function TranslationQueue({ papers }: { papers: Paper[] }) {
   const live = progress.find(item => item.paperId === activeId)
   useEffect(() => {
     if (!activeId) return
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
+    let timer: number | undefined
+    const update = () => {
+      window.clearInterval(timer)
+      if (document.hidden) return
+      setNow(Date.now())
+      timer = window.setInterval(() => setNow(Date.now()), 1000)
+    }
+    document.addEventListener('visibilitychange', update)
+    update()
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
   }, [activeId])
   if (!active && !queued && !failed.length) return null
   const elapsed = live ? Math.max(0, Math.floor((now - new Date(live.startedAt).getTime()) / 1000)) : 0

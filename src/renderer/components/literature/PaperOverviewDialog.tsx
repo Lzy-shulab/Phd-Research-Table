@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, FileText, Languages, RefreshCw, Settings2, Sparkles } from 'lucide-react'
-import { useReducedMotion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { gsap } from 'gsap'
 import { useGSAP } from '@gsap/react'
 import type { Paper, ArxivCandidate, Result } from '../../../shared/types'
 import type { PaperOverview } from '../../../shared/overview'
-import { extractPaperAbstract } from '../../../domain/overview'
-import { openPdf } from '../../lib/pdf'
+import { readAbstract } from '../../lib/read-abstract'
 import { useWorkbench } from '../../stores/workbench'
 import { useLibrary } from '../../stores/library'
 import { Dialog } from '../ui/dialog'
@@ -17,20 +16,6 @@ gsap.registerPlugin(useGSAP)
 function unwrap<T>(result: Result<T>): T {
   if (!result.ok) throw new Error(result.error.message)
   return result.data
-}
-async function readAbstract(id: string) {
-  const pdf = await openPdf(id, 'source')
-  try {
-    let text = ''
-    for (let number = 1; number <= Math.min(pdf.numPages, 3); number++) {
-      const page = await pdf.getPage(number)
-      const content = await page.getTextContent()
-      text += '\n' + content.items.filter((item) => 'str' in item).map((item) => item.str + (item.hasEOL ? '\n' : ' ')).join('')
-      const abstract = extractPaperAbstract(text)
-      if (abstract) return abstract
-    }
-    return ''
-  } finally { await pdf.loadingTask.destroy() }
 }
 
 export function PaperOverviewDialog({ paper, onClose }: { paper: Paper | ArxivCandidate; onClose: () => void }) {

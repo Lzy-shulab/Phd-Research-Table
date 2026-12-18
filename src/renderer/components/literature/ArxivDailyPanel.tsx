@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
 import { ChevronDown, Clock3, EyeOff, FolderOpen, Languages, RefreshCw, Rss, Settings2, Star } from 'lucide-react'
 import { ARXIV_LIBRARY_FOLDER, localDay } from '../../../shared/arxiv'
@@ -10,7 +11,9 @@ import type { ArxivCandidate } from '../../../shared/types'
 import { useWorkbench } from '../../stores/workbench'
 
 export function ArxivDailyPanel({ retrieving = false }: { retrieving?: boolean }) {
-  const { arxiv, papers } = useLibrary()
+  const { arxiv, papers } = useLibrary(useShallow(({ arxiv, papers }) => ({
+    arxiv, papers
+  })))
   const [settings, setSettings] = useState(false)
   const [expandedCandidates, setExpandedCandidates] = useState<string[]>([])
   const [preview, setPreview] = useState<ArxivCandidate | null>(null)
@@ -72,7 +75,7 @@ export function ArxivDailyPanel({ retrieving = false }: { retrieving?: boolean }
             <div className="arxiv-match-reason"><span>匹配线索</span><strong>{candidate.matchReason.replace(/^匹配[：:]\s*/, '')}</strong></div>
             <footer className="arxiv-candidate-actions">
               {download?.status === 'failed' && <span className="arxiv-download-error" role="alert">{download.error}</span>}
-              <Button variant="primary" disabled={busy} onClick={() => void libraryAction(window.workbench.arxivCandidateAction(candidate.id, 'favorite'), '已收藏并下载到「我的文件夹 · Arvix」。')}><Star size={14} fill={candidate.favorite ? 'currentColor' : 'none'} />{busy ? download.status === 'queued' ? '已排队' : '下载中…' : download?.status === 'failed' ? '重试下载' : candidate.favorite ? '继续下载' : '收藏'}</Button>
+              <Button variant="primary" disabled={busy} onClick={() => void libraryAction(window.workbench.arxivCandidateAction(candidate.id, 'favorite'), '已收藏并下载到「我的文件夹 · arXiv 收藏」。')}><Star size={14} fill={candidate.favorite ? 'currentColor' : 'none'} />{busy ? download.status === 'queued' ? '已排队' : '下载中…' : download?.status === 'failed' ? '重试下载' : candidate.favorite ? '继续下载' : '收藏'}</Button>
               <Button variant="ghost" disabled={busy} onClick={() => void libraryAction(window.workbench.arxivCandidateAction(candidate.id, 'ignore'))}><EyeOff size={14} />忽略</Button>
             </footer>
           </article>

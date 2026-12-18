@@ -1,0 +1,325 @@
+/* One date selector for the research timeline, attendance history and lesson ledger. */
+.date-strip {
+  padding: 6px 10px 13px;
+  background: linear-gradient(136deg, var(--surface-raised), var(--surface));
+  box-shadow: var(--lift-shadow);
+}
+.date-tools,
+.date-tools button,
+.jump-date {
+  display: flex;
+  align-items: center;
+}
+.date-tools {
+  margin: 0 0 6px 6px;
+}
+.date-tools button,
+.jump-date {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.jump-date {
+  position: relative;
+  white-space: nowrap;
+  gap: 5px;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  font-weight: 720;
+  cursor: pointer;
+}
+.jump-date input,
+.project-filter select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  cursor: pointer;
+}
+.jump-date:focus-within,
+.project-filter:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 12px;
+}
+.date-tools .today-link {
+  font-size: 0.8rem;
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 650;
+}
+.date-tools button:last-child {
+  margin-right: -4px;
+}
+.date-tools button[aria-expanded='true'] {
+  color: var(--blue);
+}
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: center;
+  touch-action: pan-y;
+  animation: date-in 0.2s var(--ease-out);
+}
+.week-title {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.date-grid > .week-title {
+  padding-block: 0 6px;
+}
+.date-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 9px 0 8px;
+  border-radius: 16px;
+  line-height: 1.2;
+}
+.date-cell::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface);
+  box-shadow:
+    inset 0 1px var(--top-light),
+    0 1px 3px #1d39500a;
+  transition:
+    background-color var(--state-duration),
+    transform var(--state-duration);
+}
+.date-cell strong {
+  font-weight: 670;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+.date-cell i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+.date-cell[data-marked='true'] i {
+  background: var(--blue);
+}
+.date-cell[data-tone='complete'] i {
+  background: var(--success);
+}
+.date-cell[aria-current='date'] {
+  color: var(--blue);
+}
+.date-cell[aria-current='date']::before {
+  background: var(--blue-wash);
+}
+.date-cell[data-outside='true'] {
+  color: var(--quiet);
+}
+.date-cell small {
+  max-width: 100%;
+  font-size: clamp(0.61rem, 2.8vw, 0.735rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  color: var(--accent);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.date-cell[data-tone='warm'] small {
+  color: var(--warning);
+}
+.date-cell small[data-long='true'] {
+  font-size: clamp(0.55rem, 2.55vw, 0.69rem);
+}
+.date-strip[data-month='true'] .date-cell {
+  min-height: 44px;
+  padding: 5px 0;
+  gap: 3px;
+  border-radius: 13px;
+}
+.date-strip[data-month='true'] .date-cell::before {
+  inset: 0 1px;
+}
+.date-strip[data-month='true']
+  .date-cell:where(:not([aria-current='date']):not([aria-pressed='true']))::before {
+  background: none;
+  box-shadow: none;
+}
+.date-strip[data-month='true'] .date-cell strong {
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+.tutoring-pane .date-cell,
+[data-panel='checkin'] .date-cell {
+  justify-content: flex-start;
+}
+.tutoring-pane .date-grid,
+[data-panel='checkin'] .date-grid {
+  row-gap: 2px;
+}
+
+.date-strip .date-cell[aria-pressed='true']::before {
+  background: var(--selected);
+  box-shadow:
+    inset 0 1px 1px #ffffff75,
+    inset 0 -1px 2px #0020553d,
+    0 5px 12px -4px #1251c580;
+  animation: key-down 0.24s var(--ease-out);
+}
+.date-cell[aria-pressed='true'],
+.date-cell[aria-pressed='true'] :is(.week-title, small) {
+  color: white;
+}
+.date-cell[aria-pressed='true'][data-marked='true'] i {
+  background: white;
+}
+@media (max-width: 365px) {
+  .date-strip {
+    padding-inline: 5px;
+  }
+  .date-tools button {
+    min-width: 40px;
+  }
+  .date-tools {
+    margin-inline: 5px 2px;
+  }
+  .jump-date {
+    font-size: min(0.93rem, 5vw);
+  }
+}
+@keyframes key-down {
+  from {
+    transform: scale(0.93);
+  }
+}
+@keyframes date-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(-3px);
+  }
+}
+.date-strip[data-collapsed='true'] {
+  padding: 2px 11px;
+  border-radius: 18px;
+}
+.date-strip[data-collapsed='true'] .date-tools {
+  margin-bottom: 0;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* The date and its signed amount share a cell, using separate baselines. */
+.tutoring-pane .date-strip {
+  padding-inline: 9px;
+  padding-bottom: 12px;
+}
+.tutoring-pane .date-grid {
+  row-gap: 4px;
+}
+.tutoring-pane .date-grid .date-cell {
+  gap: 4px;
+  min-height: 49px;
+  padding: 6px 0 5px;
+  border-radius: 13px;
+}
+.tutoring-pane .date-grid .date-cell::before {
+  inset: 0 2px;
+}
+.tutoring-pane .date-grid .date-cell strong {
+  font-size: 0.9rem;
+  font-weight: 660;
+}
+.tutoring-pane .date-grid .date-cell small {
+  font-weight: 780;
+  font-size: clamp(0.625rem, 3.15vw, 0.84rem);
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='credit']::before {
+  background: var(--success-wash);
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='expense']::before {
+  background: var(--error-wash);
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='muted']::before {
+  background: var(--track);
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='credit'] small {
+  color: var(--success);
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='expense'] small {
+  color: var(--error);
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='muted'] small {
+  color: var(--muted);
+}
+.tutoring-pane .date-grid .date-cell[data-marked='true'][aria-pressed='true'] {
+  color: var(--text);
+}
+.tutoring-pane .date-grid .date-cell[data-marked='true'][aria-pressed='true']::before {
+  box-shadow:
+    inset 0 0 0 1.6px var(--blue),
+    0 2px 5px #20498021;
+}
+.tutoring-pane .date-grid .date-cell[data-marked='true'][aria-current='date'] strong {
+  color: var(--blue);
+}
+.tutoring-pane .date-cell[data-tone] small[data-long='true'] {
+  font-size: clamp(0.51rem, 2.15vw, 0.715rem);
+}
+.tutoring-pane .date-cell[data-tone] small[data-medium='true'] {
+  font-size: clamp(0.565rem, 2.53vw, 0.77rem);
+}
+.date-strip[data-month='true']
+  .date-grid
+  .date-cell[data-tone='trip']:not([aria-pressed='true'])::before {
+  background: var(--blue-wash);
+}
+.date-strip[data-month='true']
+  .date-grid
+  .date-cell[data-tone='trip']:not([aria-pressed='true'])
+  small {
+  color: var(--blue);
+}
+.date-strip[data-month='true']
+  .date-grid
+  .date-cell[data-tone='leave']:not([aria-pressed='true'])::before {
+  background: var(--warning-wash);
+}
+.date-strip[data-month='true']
+  .date-grid
+  .date-cell[data-tone='leave']:not([aria-pressed='true'])
+  small {
+  color: var(--warning);
+}
+@media (max-width: 365px) {
+  .tutoring-pane .date-strip {
+    padding-inline: 5px;
+  }
+  .tutoring-pane .date-grid .date-cell::before {
+    inset: 0 1px;
+  }
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='tentative']::before {
+  border: 1px dashed var(--quiet);
+  background: var(--surface);
+}
+.tutoring-pane .date-strip .date-grid .date-cell[data-tone='tentative'] small {
+  color: var(--success);
+}
+.tentative-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin: 12px 3px 0;
+}

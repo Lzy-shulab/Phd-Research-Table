@@ -8,7 +8,7 @@ export function createWindow(
   settings: () => SettingsRepository | undefined,
   rendererUrl: string | undefined,
   isBusy: () => boolean = () => false,
-  initialSection?: 'submissions' | 'literature',
+  initialSection?: 'submissions' | 'literature' | 'codex',
   initialPaper?: { id: string; variant: 'source' | 'translated' }
 ): BrowserWindow {
   const saved = settings()?.getWindowState()
@@ -26,7 +26,8 @@ export function createWindow(
   const requestedWidth = saved?.width ?? 1440
   const requestedHeight = saved?.height ?? 940
   const appearance = settings()?.getAppearance() ?? 'system'
-  const palette = interfacePalette(settings()?.getInterface().background ?? 'default', appearance === 'system' ? nativeTheme.shouldUseDarkColors : appearance === 'dark')
+  const dark = appearance === 'system' ? nativeTheme.shouldUseDarkColors : appearance === 'dark'
+  const palette = interfacePalette(dark ? 'midnight' : 'default', dark)
   const window = new BrowserWindow({
     width: requestedWidth,
     height: requestedHeight,

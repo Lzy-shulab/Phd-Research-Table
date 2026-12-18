@@ -9,9 +9,9 @@ afterEach(() => vi.useRealTimers())
 const city: WidgetCity = { id: 1, name: '杭州', region: '浙江', country: '中国', latitude: 30.27, longitude: 120.16 }
 describe('proportional widget sizing', () => {
   it('uses readable full size by default and adapts only when the work area is smaller', () => {
-    expect(widgetLayout(null, { width: 2048, height: 1104 })).toEqual({ scale: 1, width: 480, height: 720 })
-    expect(widgetLayout(null, { width: 1366, height: 728 }).scale).toBe(0.988)
-    expect(widgetLayout(0.65, { width: 2048, height: 1104 }, true)).toEqual({ scale: 0.65, width: 312, height: 208 })
+    expect(widgetLayout(null, { width: 2048, height: 1104 })).toEqual({ scale: 1, width: 500, height: 800 })
+    expect(widgetLayout(null, { width: 1366, height: 728 }).scale).toBe(0.89)
+    expect(widgetLayout(0.65, { width: 2048, height: 1104 }, true)).toEqual({ scale: 0.65, width: 325, height: 208 })
   })
   it('adds automatic sizing without resetting earlier preferences or unrelated patches', () => {
     const previous = { enabled: true, openAtLogin: false, alwaysOnTop: true, glassOpacity: 0.7,

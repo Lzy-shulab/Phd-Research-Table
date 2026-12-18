@@ -1,0 +1,54 @@
+/* Feature geometry and responsive behavior precede the shared visual system.
+   Keep the presentation rules independent of selector weights in earlier features. */
+@import './globals.css' layer(workspace);
+@import './research.css' layer(workspace);
+@import './evolution.css' layer(workspace);
+@import './submissions.css' layer(workspace);
+@import './interface.css' layer(workspace);
+@import './assistant.css' layer(workspace);
+@import './paper-studio.css' layer(workspace);
+@import './atelier.css' layer(workspace);
+@import './planner-refresh.css' layer(workspace);
+@import './task-overview.css' layer(workspace);
+@import './hierarchy.css' layer(workspace);
+@import './refinement.css' layer(workspace);
+@import './reports.css' layer(workspace);
+@import './workspace-rhythm.css' layer(workspace);
+@import './experience.css' layer(workspace);
+@import './glass-upgrade.css' layer(workspace);
+@import './motion-craft.css' layer(workspace);
+@import './workspace-motion.css' layer(workspace);
+@import './settings.css' layer(workspace);
+@import '../components/literature/arxiv-discovery.css' layer(workspace);
+@import '../components/literature/paper-daily.css' layer(workspace);
+@import '../components/literature/reader-focus.css' layer(workspace);
+@import '../components/submissions/submission-website.css' layer(workspace);
+@import '../components/codex/codex-workspace.css' layer(workspace);
+@import './cloud-sync.css' layer(workspace);
+
+@import './foundations.css';
+@import './controls.css';
+@import './navigation.css';
+@import './agenda.css';
+@import './publications.css';
+@import './publication-fan.css';
+
+@import './reading.css';
+
+@import './submission-tracker.css';
+
+@import './insights.css';
+
+@import './preferences.css';
+
+@import './conversation.css';
+@import './frost.css';
+@import './companion.css';
+@import './day-glass.css';
+@import './pinboard.css';
+@import './editions.css';
+@import './literature-carousel.css';
+@import './literature-intro.css';
+@import './light-glass.css';
+@import '../../interface/garden.css';
+@import './garden-desk.css';

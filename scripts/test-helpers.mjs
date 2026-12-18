@@ -10,7 +10,7 @@ export async function mockGpuCollection(app) {
       if (!/ssh(?:\.exe)?$/i.test(file)) return original(file, args, options, callback)
       return { stdin: { on() {}, end(program) {
         globalThis.gpuCollectionCalls++
-        if (!program.includes("'--dry-run'") || !args.includes('BatchMode=yes')) throw Error('Expected an on-demand collector request')
+        if (!program.includes("'--once','--print-result'") || !program.includes('os.kill(int(pid),signal.SIGUSR1)') || !args.includes('BatchMode=yes')) throw Error('Expected an on-demand collector upload and timer reset')
         setTimeout(() => callback(null, JSON.stringify(globalThis.gpuCollectionFixture()), ''), 20)
       } } }
     }

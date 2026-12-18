@@ -20,6 +20,14 @@ describe('single workbench style', () => {
       expect(interfacePatchSchema.safeParse({ visualStyle: removed }).success).toBe(false)
     }
   })
+  it('keeps every page on an existing dock until the user hides it', () => {
+    const legacy: Partial<typeof defaultInterfacePreferences> = { ...defaultInterfacePreferences, fontSize: 18 }
+    delete legacy.hiddenDockSections
+    expect(interfacePreferencesSchema.parse(legacy)).toMatchObject({ hiddenDockSections: [], fontSize: 18 })
+    expect(interfacePatchSchema.parse({ hiddenDockSections: ['reports', 'outputs', 'reports'] })).toEqual({ hiddenDockSections: ['outputs', 'reports'] })
+    expect(interfacePatchSchema.safeParse({ hiddenDockSections: ['unknown'] }).success).toBe(false)
+    expect(interfacePatchSchema.parse({ dockAutoHide: true })).toEqual({ dockAutoHide: true })
+  })
   it('keeps text and primary actions readable in every light and dark palette', () => {
     for (const dark of [false, true]) for (const background of backgroundStyles) {
       const p = interfacePalette(background, dark).variables

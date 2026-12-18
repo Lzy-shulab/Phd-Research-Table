@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="50" viewBox="0 0 910 50" preserveAspectRatio="none">
+  <!-- The red and green channels point inward at the curved rim. The
+       central strip is neutral, so the effect stops before the labels. -->
+  <defs>
+    <linearGradient id="ends">
+      <stop stop-color="#fe0000"/>
+      <stop offset=".009" stop-color="#aa0000"/>
+      <stop offset=".023" stop-color="#800000"/>
+      <stop offset=".977" stop-color="#800000"/>
+      <stop offset=".991" stop-color="#560000"/>
+      <stop offset="1" stop-color="#020000"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#00fe00"/>
+      <stop offset=".08" stop-color="#00b900"/>
+      <stop offset=".22" stop-color="#008000"/>
+      <stop offset=".78" stop-color="#008000"/>
+      <stop offset=".92" stop-color="#004700"/>
+      <stop offset="1" stop-color="#000200"/>
+    </linearGradient>
+  </defs>
+  <rect width="910" height="50" fill="url(#ends)"/>
+  <rect width="910" height="50" fill="url(#rim)" style="mix-blend-mode:screen"/>
+</svg>

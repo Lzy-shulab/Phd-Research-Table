@@ -1,0 +1,693 @@
+.attendance-today {
+  display: grid;
+  gap: 15px;
+  padding: 18px 19px 19px;
+  background:
+    radial-gradient(ellipse at top left, var(--blue-wash), transparent 75%),
+    linear-gradient(120deg, var(--surface-raised), var(--surface));
+  box-shadow: var(--lift-shadow);
+}
+.dial-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 6vw, 38px);
+}
+.dial-block > div {
+  display: grid;
+  gap: 2px;
+}
+.dial-block span,
+.dial-block p {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.dial-block strong {
+  line-height: 1.25;
+  font-size: clamp(2.35rem, 10vw, 3rem);
+  letter-spacing: -0.045em;
+  font-weight: 700;
+}
+.attendance-dial {
+  width: clamp(98px, 29vw, 126px);
+  height: auto;
+  overflow: visible;
+  fill: none;
+}
+.active-checkin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--success-wash);
+  border-radius: 14px;
+  min-height: 44px;
+  gap: 8px;
+  color: var(--success);
+  font-size: 0.8rem;
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+.attendance-today .button {
+  width: 100%;
+  font-size: 0.96rem;
+  min-height: 48px;
+}
+.attendance-periods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0 17px;
+}
+.attendance-periods button {
+  padding: 14px 16px;
+  display: grid;
+  gap: 9px;
+  text-align: left;
+}
+.attendance-periods button[aria-pressed='true'] {
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 0 0 1.3px var(--accent);
+}
+.attendance-periods span {
+  color: var(--muted);
+  font-size: 0.715rem;
+}
+.attendance-periods span:first-child {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.attendance-periods strong {
+  font-size: min(1.68rem, 8.5vw);
+  line-height: 1.15;
+}
+.attendance-periods small {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.checkin-tools {
+  gap: 12px;
+  margin: 17px 0 10px;
+}
+.checkin-tools .button {
+  padding-inline: 12px;
+}
+.checkin-tools h2 {
+  margin-right: auto;
+}
+.history-heading {
+  margin: 20px 0 11px;
+  font-size: 1rem;
+}
+.lesson-list,
+.checkin-list {
+  padding: 0 15px;
+}
+.lesson-list li + li,
+.checkin-list li + li {
+  border-top: 1px solid var(--line);
+}
+.lesson-list button,
+.checkin-list button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 14px 0;
+  gap: 11px;
+  text-align: left;
+}
+.lesson-list svg,
+.checkin-list svg {
+  color: var(--muted);
+}
+.checkin-main,
+.lesson-info {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lesson-list strong,
+.checkin-list strong {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  font-weight: 670;
+}
+.lesson-info > span,
+.checkin-main > span {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.checkin-list button > strong {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.earnings {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 14px;
+  padding: 13px 20px 18px;
+  border-radius: 25px;
+  color: white;
+  background:
+    radial-gradient(ellipse at 90% 0%, #558780, transparent 59%),
+    linear-gradient(125deg, #0a3543, #0e5762 60%, #114950);
+  box-shadow:
+    inset 0 1px 1px #ffffff63,
+    inset 0 -1px #002b4142,
+    0 3px 5px #07273314,
+    0 11px 22px -9px #073c5042;
+}
+.security-lines {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #d1fff53b;
+  stroke-width: 0.6;
+}
+.earnings header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.855rem;
+  color: #d9f2ef;
+}
+.earnings header button {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 15px;
+  margin-right: -5px;
+  border-radius: 16px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: white;
+  background: #ffffff21;
+  border: 1px solid #ffffff4d;
+  box-shadow: inset 0 1px #ffffff15;
+  backdrop-filter: blur(8px);
+}
+.income-figure {
+  display: flex;
+  align-items: baseline;
+  margin: 8px 0 16px;
+  font-size: clamp(2.1rem, 10.2vw, 3rem);
+  line-height: 1.17;
+  font-weight: 700;
+  letter-spacing: -0.055em;
+}
+.income-figure[data-digits='medium'] {
+  font-size: clamp(1.65rem, 8.2vw, 2.65rem);
+}
+.income-figure[data-digits='long'] {
+  font-size: clamp(1.2rem, 6.4vw, 2.35rem);
+}
+.income-figure small {
+  font-size: 0.59em;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.income-figure small:first-child {
+  margin-right: 6px;
+}
+.income-figure small:last-child {
+  color: #e0efef;
+  margin-left: 2px;
+}
+.earnings dl {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-top: 1px solid #d0f8ff32;
+  padding-top: 13px;
+  margin: 0;
+}
+.earnings dt {
+  font-size: 0.7rem;
+  color: #c4e1e3;
+  margin: 0 0 4px;
+}
+.earnings dd {
+  font-size: 0.86rem;
+  font-weight: 630;
+  margin: 0;
+}
+.ledger-heading {
+  justify-content: flex-start;
+  margin: 14px 1px 8px;
+}
+.ledger-heading .inline-link {
+  margin-left: auto;
+}
+.ledger-heading .daily-sum,
+.lesson-amount {
+  color: var(--accent);
+  font-weight: 700;
+}
+.lesson-date {
+  min-width: 40px;
+  font-size: 0.65rem;
+  display: grid;
+  justify-items: center;
+  border-radius: 12px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  padding: 4px;
+}
+.lesson-date b {
+  font-size: 1rem;
+}
+.empty-action {
+  min-height: 70px;
+  padding: 12px 17px;
+  width: 100%;
+  font-size: 0.84rem;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+}
+.empty-action b {
+  margin-left: auto;
+  color: var(--accent);
+}
+.edit-form .pay-field > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px;
+  background: var(--surface-raised);
+  border-radius: var(--control-radius);
+  box-shadow: var(--glass-shadow);
+}
+.edit-form .pay-field b {
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+.edit-form .pay-field input {
+  border: none;
+  padding: 10px 0;
+  font-size: 2rem;
+  font-weight: 690;
+  letter-spacing: -0.03em;
+  background: none;
+}
+@media (max-width: 365px) {
+  .earnings {
+    padding-inline: 15px;
+  }
+  .earnings dd {
+    font-size: 0.79rem;
+  }
+  .attendance-periods button {
+    padding: 13px 10px;
+  }
+  .lesson-list,
+  .checkin-list {
+    padding: 0 11px;
+  }
+  .lesson-list button,
+  .checkin-list button {
+    gap: 7px;
+  }
+}
+[data-panel='checkin'] .date-strip {
+  margin-bottom: 13px;
+}
+.attendance-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.attendance-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.attendance-actions button:nth-child(2) {
+  color: var(--blue);
+}
+.attendance-actions button:nth-child(3) {
+  color: var(--warning);
+}
+.dial-block strong {
+  font-size: clamp(1.78rem, 8.7vw, 2.62rem);
+}
+.dial-block span {
+  font-size: 0.77rem;
+}
+.attendance-today {
+  gap: 11px;
+  padding: 16px 17px 14px;
+}
+.attendance-dial {
+  width: clamp(91px, 27vw, 118px);
+}
+.attendance-periods {
+  margin: 13px 0 9px;
+}
+.checkin-tools {
+  margin-block: 10px;
+}
+.target-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin: 13px 0 0 3px;
+}
+.absence-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.absence-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 57px;
+  padding: 11px 15px;
+  color: var(--blue);
+  width: 100%;
+  text-align: left;
+  background: var(--blue-wash);
+  border-radius: 17px;
+  margin-bottom: 9px;
+  font-size: 0.82rem;
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.absence-list button[data-kind='leave'] {
+  color: var(--warning);
+  background: var(--warning-wash);
+}
+.absence-list span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.absence-list strong {
+  margin-right: 6px;
+  font-size: 0.905rem;
+}
+.absence-list small {
+  display: block;
+  margin-top: 4px;
+  opacity: 0.92;
+  font-size: 0.76rem;
+}
+.absence-summary {
+  background: var(--surface);
+  border-radius: 19px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px;
+  box-shadow: var(--glass-shadow);
+}
+.absence-summary span {
+  font-weight: 650;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.absence-summary p {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.allowance-switch {
+  margin-bottom: 14px;
+}
+.earnings .credit-total {
+  color: #99f6cb;
+}
+.earnings .expense-total {
+  color: #ffb8b6;
+}
+.earnings-totals dd {
+  font-size: clamp(0.78rem, 3.54vw, 0.925rem);
+}
+.tutoring-total {
+  padding-bottom: 3px;
+}
+.year-link {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 6px 0;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-top: 1px solid #d0f8ff32;
+  color: #d9f2ef;
+  font-size: 0.8rem;
+}
+.year-link strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: white;
+  font-size: 0.94rem;
+}
+.allowance-year header button {
+  margin: 0;
+  width: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.allowance-year .income-figure {
+  justify-content: center;
+}
+.allowance-months {
+  overflow-x: auto;
+}
+.allowance-months table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: clamp(0.75rem, 3.5vw, 0.9rem);
+  text-align: right;
+}
+.allowance-months :is(th, td) {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.allowance-months th {
+  font-weight: 550;
+  color: var(--muted);
+}
+.allowance-months th:first-child {
+  text-align: left;
+}
+.allowance-months tbody td:last-child {
+  font-weight: 680;
+}
+.allowance-months tfoot :is(th, td) {
+  color: var(--accent);
+  background: var(--accent-wash);
+  font-weight: 720;
+  border: 0;
+}
+.ledger-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 16px 1px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.ledger-heading .daily-sum[data-flow='credit'],
+.lesson-list [data-flow='credit'],
+.unallocated [data-flow='credit'],
+.flow-select button:first-child[aria-pressed='true'],
+.lesson-editor[data-flow='credit'] .pay-field b {
+  color: var(--success);
+}
+.ledger-heading .daily-sum[data-flow='expense'],
+.lesson-list [data-flow='expense'],
+.unallocated [data-flow='expense'],
+.flow-select button:last-child[aria-pressed='true'],
+.lesson-editor[data-flow='expense'] .pay-field b {
+  color: var(--error);
+}
+.ledger-heading .daily-sum {
+  font-size: 0.89rem;
+}
+.lesson-list .lesson-amount {
+  font-size: 1rem;
+}
+.ledger-heading .inline-link {
+  font-size: 0.8rem;
+}
+.flow-select button:first-child[aria-pressed='true'] {
+  background: var(--success-wash);
+}
+.flow-select button:last-child[aria-pressed='true'] {
+  background: var(--error-wash);
+}
+.unallocated {
+  background: var(--surface);
+  padding: 14px 16px 8px;
+  margin: 0 0 13px;
+  border-radius: 17px;
+  border: 1px dashed var(--line);
+}
+.unallocated p {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.unallocated button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.81rem;
+  padding: 3px 0;
+}
+.unallocated button + button {
+  border-top: 1px solid var(--line);
+}
+.unallocated button span {
+  margin-right: auto;
+  text-align: left;
+}
+.unallocated button b {
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+
+.research-total {
+  background:
+    radial-gradient(ellipse at 95% 0%, #45768c, transparent 60%),
+    linear-gradient(125deg, #182d51, #1f446a);
+}
+.stipend-plot {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0 -5px;
+}
+.stipend-plot button {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.68rem;
+  font-weight: 520;
+  border: 0;
+  padding: 3px 0 5px;
+  margin: 0;
+  background: none;
+  color: #d2dfeb;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 10px;
+}
+.stipend-plot button span {
+  display: flex;
+  height: 60px;
+  align-items: flex-end;
+  justify-content: center;
+}
+.stipend-plot button i {
+  display: block;
+  width: 54%;
+  max-width: 18px;
+  min-height: 2px;
+  border-radius: 4px;
+  background: #a9cef5;
+}
+.stipend-plot button[aria-pressed='true'] {
+  color: white;
+  background: #ffffff29;
+  font-weight: 720;
+}
+.stipend-plot button[aria-pressed='true'] i {
+  background: #7ef1cf;
+  box-shadow: 0 0 11px #8bffcf2b;
+}
+.stipend-subtotal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 7px 1px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.stipend-subtotal span {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.stipend-subtotal strong {
+  font-size: 1.4rem;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+@media (max-width: 365px) {
+  .attendance-actions button {
+    font-size: 0.81rem;
+    gap: 4px;
+    padding: 0 3px;
+  }
+  .attendance-today {
+    padding-inline: 13px;
+  }
+  .checkin-tools {
+    gap: 9px;
+  }
+  .earnings-totals {
+    gap: 5px;
+  }
+  .earnings dl.earnings-totals dd {
+    font-size: 0.75rem;
+  }
+}
+.local-tag {
+  margin-left: 9px;
+  font-size: 0.695rem;
+  font-weight: 510;
+  color: #c8e4e4;
+  letter-spacing: 0.02em;
+  padding-left: 9px;
+  border-left: 1px solid #ffffff40;
+}

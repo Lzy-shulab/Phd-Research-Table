@@ -1,5 +1,7 @@
+import { DeskCompanion } from '../art/DeskCompanion'
 import { useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { Archive, ChevronRight, ChevronsDownUp, ChevronsUpDown, FolderOpen, Layers3, Plus, Search } from 'lucide-react'
 import { useWorkbench } from '../../stores/workbench'
 import { useTasks } from '../../hooks/use-tasks'
@@ -25,6 +27,7 @@ export function ProjectsWorkspace() {
     <header className="workspace-header"><div>
       <div className="heading-line"><h1>全部项目</h1><span className="library-count">{projects.length} 个</span></div>
       </div>
+      <DeskCompanion section="planner" />
       <Button variant="primary" onClick={() => setCreating(true)}><Plus size={16} />新建项目</Button></header>
     <div className="workspace-body">
       <div className="projects-toolbar"><span>{tasks.length} 项任务<span className="text-divider">·</span>{tasks.filter((task) => task.status === 'completed').length} 项已完成</span>

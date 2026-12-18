@@ -1,64 +1,64 @@
 import { priorityLabels } from '../../../shared/labels'
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { Check, Clock3, GripVertical, MoreHorizontal, CalendarDays, Flag } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Task } from '../../../shared/types'
 import { useWorkbench } from '../../stores/workbench'
 import { cn } from '../../lib/utils'
-import { calendarLabel, dateKey } from '../../lib/dates'
+import { calendarLabel } from '../../lib/dates'
 import { isOverdueTask } from '../../../domain/planner'
 
-export function TaskRow({
-  task,
-  sortable = false,
-  showDate = false
-}: {
-  task: Task
-  sortable?: boolean
-  showDate?: boolean
-}) {
+type RowProps = { task: Task; today: string; showDate: boolean; current?: boolean; highlighted?: boolean }
+
+export const SortableTaskRow = memo(function SortableTaskRow(props: RowProps) {
+  const drag = useSortable({ id: props.task.id })
+  return <TaskRow {...props} drag={drag} />
+})
+
+export const TaskRow = memo(function TaskRow({
+  task, today, showDate, drag, current, highlighted
+}: RowProps & { drag?: ReturnType<typeof useSortable> }) {
   const projects = useWorkbench((s) => s.projects)
   const select = useWorkbench((s) => s.selectTask)
   const selected = useWorkbench((s) => s.selectedTaskId === task.id)
   const complete = useWorkbench((s) => s.completeTask)
   const project = projects.find((p) => p.id === task.projectId)
-  const today = dateKey(new Date())
   const dateState = task.status === 'completed' ? 'completed' : isOverdueTask(task, today) ? 'overdue' : task.scheduledDate === today || task.dueDate === today ? 'today' : !task.scheduledDate && !task.dueDate ? 'unscheduled' : null
   const dateStateLabel = dateState === 'completed' ? '已完成' : dateState === 'overdue' ? '逾期' : dateState === 'today' ? '今天' : '无日期'
-  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
-    id: task.id,
-    disabled: !sortable
-  })
-  const style: CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 2 : undefined
+  const style: CSSProperties | undefined = drag && {
+    transform: CSS.Transform.toString(drag.transform),
+    transition: drag.transition,
+    zIndex: drag.isDragging ? 2 : undefined
   }
   return (
     <div
-      ref={setNodeRef}
+      ref={drag?.setNodeRef}
       style={style}
       data-testid="task-row"
+      data-highlighted={highlighted || undefined}
+      data-current-time={current || undefined}
       className={cn(
         'task-row',
+        `project-${project?.colorKey ?? 'slate'}`,
         selected && 'selected',
         task.status === 'completed' && 'completed',
-        isDragging && 'dragging'
+        drag?.isDragging && 'dragging'
       )}
     >
-      {sortable && (
+      {drag && (
         <button
           className="drag-handle"
           aria-label={`调整顺序 ${task.title}`}
-          {...attributes}
-          {...listeners}
+          {...drag.attributes}
+          {...drag.listeners}
         >
           <GripVertical size={14} />
         </button>
       )}
       <button
         className="task-checkbox"
+        value={task.id}
         role="checkbox"
         aria-checked={task.status === 'completed'}
         aria-label={`${task.status === 'completed' ? '恢复' : '完成'} ${task.title}`}
@@ -66,7 +66,7 @@ export function TaskRow({
       >
         {task.status === 'completed' && <Check size={12} strokeWidth={2.5} />}
       </button>
-      <button className="task-content" onClick={() => select(task.id)}>
+      <button className="task-content" title={task.title} aria-expanded={selected} onClick={() => select(task.id)}>
         <span className="task-title">{task.title}</span>
         <span className="task-meta">
           {showDate && dateState && <span className={`task-date-state ${dateState}`}>{dateStateLabel}</span>}
@@ -84,6 +84,7 @@ export function TaskRow({
               {task.endTime ? `–${task.endTime}` : ''}
             </span>
           )}
+          {current && <span className="progress-now">进行中</span>}
           {showDate && task.scheduledDate && (
             <span>
               <CalendarDays size={12} />
@@ -98,7 +99,8 @@ export function TaskRow({
       </button>
       {task.priority !== 'none' && (
         <Flag
-          size={13}
+          size={15}
+          fill="currentColor"
           className={`priority-${task.priority}`}
           aria-label={`${priorityLabels[task.priority]}优先级`}
         />
@@ -112,4 +114,4 @@ export function TaskRow({
       </button>
     </div>
   )
-}
+})

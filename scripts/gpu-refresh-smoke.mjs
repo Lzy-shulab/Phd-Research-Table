@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -52,7 +53,7 @@ try {
   }, join(profile, 'gpu-monitor-session'))
   await mockGpuCollection(app)
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button', { name: 'GPU 监控', exact: true }).click()
+  await openShortcut(rail, 'GPU 监控')
   const panel = await pageWith('widget.html')
   await panel.getByRole('meter', { name: 'GPU 0 利用率', exact: true }).waitFor()
   assert.equal(await panel.getByRole('meter', { name: 'GPU 0 利用率', exact: true }).getAttribute('aria-valuenow'), '11')

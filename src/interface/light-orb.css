@@ -1,0 +1,193 @@
+button.compact-companion {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--orb-size, 44px);
+  height: var(--orb-size, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-app-region: no-drag;
+}
+.compact-companion .light-orb {
+  height: 92%;
+}
+.light-orb {
+  --gaze-x: 0;
+  --gaze-y: 0;
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1;
+  position: relative;
+  margin: auto;
+  pointer-events: none;
+  user-select: none;
+  isolation: isolate;
+  forced-color-adjust: none;
+}
+.orb-sphere,
+.orb-sphere canvas,
+.orb-lustre,
+.orb-face,
+.orb-echo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.orb-caustic {
+  position: absolute;
+  left: 4%;
+  bottom: -11%;
+  width: 104%;
+  height: 24%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 46% 32%, #768aff88, #8790fb33 35%, transparent 65%),
+    radial-gradient(closest-side, transparent 26%, #91ecff80 52%, #ad8dff59 69%, transparent);
+  filter: blur(2px);
+  transform: translateX(calc(var(--gaze-x) * -11%)) skewX(21deg);
+}
+.orb-sphere {
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 38% 27%, #fffdf0 6%, #edc7fa 40%, #8290ff 65%, #b2ffff 90%);
+  box-shadow:
+    0 0 0 0.6px #8379cc50,
+    0 3px 8px -4px #623ad880,
+    0 0 14px -3px #68cdff57;
+}
+.orb-sphere canvas {
+  transform: rotate(calc(var(--gaze-x) * 34deg - var(--gaze-y) * 12deg));
+}
+.orb-lustre {
+  border-radius: 50%;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  transform: translate(calc(var(--gaze-x) * 9%), calc(var(--gaze-y) * 9%));
+  background:
+    radial-gradient(ellipse 7% 4% at 33% 25%, white 10%, #fff9 48%, transparent),
+    radial-gradient(ellipse 32% 12% at 48% 22%, #ffffffbb 1%, transparent 94%),
+    radial-gradient(circle at 70% 62%, #61faffe3 0, transparent 22%),
+    radial-gradient(ellipse 20% 14% at 34% 69%, #ffa1e6cc, transparent);
+  mix-blend-mode: soft-light;
+}
+.orb-face {
+  transform: translate(calc(var(--gaze-x) * 17.5%), calc(var(--gaze-y) * 15.5%))
+    rotate(calc(var(--gaze-x) * var(--gaze-y) * -8deg))
+    scaleX(calc(1 - var(--gaze-x) * var(--gaze-x) * 0.12));
+  filter: drop-shadow(0 1px 0.5px #ffffff55);
+}
+.light-orb[data-still='false'] .orb-face {
+  transition: transform 0.115s cubic-bezier(0.21, 0.75, 0.36, 1);
+}
+.light-orb[data-still='false'] .orb-sphere canvas {
+  transition: transform 0.52s cubic-bezier(0.18, 0.72, 0.2, 1);
+}
+.light-orb[data-still='false'] :is(.orb-caustic, .orb-lustre) {
+  transition: transform 0.25s ease-out;
+}
+.light-orb[data-still='false'][data-mood='curious'] .orb-eyes {
+  transform-origin: 50% 48%;
+  animation: orb-blink 9.8s linear infinite;
+}
+.light-orb[data-still='false'] .orb-sphere {
+  transition: transform 0.24s cubic-bezier(0.19, 1.5, 0.42, 1);
+}
+button:is(:hover, :focus-visible) .light-orb[data-still='false'] .orb-sphere {
+  transform: translateY(-3%) scale(1.045);
+}
+button:active .light-orb[data-still='false'] .orb-sphere {
+  transform: scale(1.065, 0.87) translateY(4%);
+  transition-duration: 80ms;
+}
+.light-orb:has(.orb-echo) .orb-sphere {
+  animation: orb-hop 0.6s ease-out;
+}
+.orb-echo {
+  border: 1px solid #9cadffbf;
+  box-shadow:
+    0 0 5px 1px #cca2ff9c,
+    inset 0 0 2px 1px #9efaffbf;
+  border-radius: 50%;
+  animation: orb-ring 0.67s ease-out both;
+}
+.orb-echo i {
+  position: absolute;
+  top: 7%;
+  left: 10%;
+  width: 19%;
+  aspect-ratio: 1;
+  background: linear-gradient(155deg, #a3f6ff, #635de3);
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 63%, 50% 100%, 36% 63%, 0% 50%, 36% 36%);
+}
+.orb-echo i:nth-child(2) {
+  top: 20%;
+  left: 86%;
+  scale: 1.4;
+  background: linear-gradient(#ffe8a4, #fc96ad);
+}
+.orb-echo i:nth-child(3) {
+  top: 70%;
+  left: 0;
+  background: #51d8d8;
+}
+@keyframes orb-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  16% {
+    transform: translateY(4%) scale(1.08, 0.87);
+  }
+  48% {
+    transform: translateY(-11%) scale(0.96, 1.07) rotate(-6deg);
+  }
+  78% {
+    transform: translateY(1%) scale(1.02, 0.95);
+  }
+}
+@keyframes orb-ring {
+  0% {
+    transform: scale(0.9) rotate(-8deg);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.58) rotate(14deg);
+    opacity: 0;
+  }
+}
+@keyframes orb-blink {
+  0%,
+  27%,
+  28.6%,
+  77%,
+  78.6%,
+  80%,
+  81.3%,
+  100% {
+    transform: scaleY(1);
+  }
+  27.8%,
+  77.8%,
+  80.6% {
+    transform: scaleY(0.11);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .orb-caustic,
+  .orb-echo {
+    display: none;
+  }
+}

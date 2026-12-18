@@ -1,34 +1,52 @@
-import './rail.css'
-import './theme.css'
-import '@fontsource-variable/manrope'
+import { applyAppearance } from '../lib/appearance'
+import { motionPolicy } from '../lib/motion-preference'
+import { paintPearl } from '../../interface/orb-material'
+import { followPointer } from '../../interface/orb-gaze'
+import '../../interface/light-orb.css'
+import './rail-surface.css'
+import '../../interface/control-light'
+import './glass.css'
+import { mountRailDial } from './rail-dial'
 import { railIcons } from './rail-icons'
 import type { DesktopPanel, DesktopReadingStatus } from '../../shared/widget'
 import type { GpuMonitorSnapshot } from '../../shared/gpu'
 import { codexRailSummary, type CodexUsageSnapshot } from '../../shared/codex-usage'
-import type { WidgetSnapshot } from '../../shared/widget'
+import { desktopRailTabWidth, type WidgetSnapshot } from '../../shared/widget'
 import { mountWaterReminder } from './rail-water'
 import { mountRailNotice } from './rail-notices'
-import { animateDesktopReorder, captureDesktopPositions } from './desktop-motion'
 
-// Clip each translated button before it can enlarge the vertical scroller.
-for (const button of document.querySelectorAll<HTMLButtonElement>('nav button')) {
-  const slot = document.createElement('div')
-  slot.className = 'rail-slot'
-  button.classList.add('rail-note')
-  button.replaceWith(slot)
-  slot.append(button)
-}
+document.documentElement.style.setProperty('--rail-peek', `${desktopRailTabWidth}px`)
+const nav = document.querySelector('nav')!
+for (const button of nav.querySelectorAll('button')) button.classList.add('rail-note')
+const bulletins = document.createElement('div')
+bulletins.className = 'rail-bulletins'
+nav.after(bulletins)
+const miniProgress = document.createElement('span')
+miniProgress.className = 'mini-reading'
+miniProgress.hidden = true
+nav.append(miniProgress)
 
 // The transparent space left by folded notes belongs to the desktop underneath.
 let railInteractive = false
 let pointer: { x: number; y: number } | null = null
-const updatePointer = () => {
-  const interactive = Boolean(pointer && document.elementFromPoint(pointer.x, pointer.y)?.closest('button, .rail-water, .rail-notice, [role=alert]'))
+const controls = 'nav, button, .rail-dial, .rail-water, .rail-notice, [role=alert]'
+const interactiveTarget = (target: Element | null) => {
+  const interactive = Boolean(target?.closest(controls))
   if (interactive === railInteractive) return
   railInteractive = interactive
   void window.workbench.setDesktopRailInteractive(interactive)
 }
-window.addEventListener('mousemove', event => { pointer = { x: event.clientX, y: event.clientY }; updatePointer() })
+// Forwarded mouse movement already includes Chromium's hit target. Only do
+// a second hit test when the elements under a stationary pointer have moved.
+const updatePointer = () => {
+  if (pointer) interactiveTarget(document.elementFromPoint(pointer.x, pointer.y))
+  else interactiveTarget(null)
+}
+window.addEventListener('mousemove', event => {
+  pointer = { x: event.clientX, y: event.clientY }
+  if (event.target instanceof Element) interactiveTarget(event.target)
+  else updatePointer()
+})
 document.documentElement.addEventListener('mouseleave', () => { pointer = null; updatePointer() })
 document.addEventListener('transitionend', event => { if (event.propertyName === 'transform') updatePointer() })
 document.querySelector('nav')?.addEventListener('scroll', updatePointer)
@@ -50,6 +68,9 @@ const submissions = document.querySelector<HTMLButtonElement>('[data-panel=submi
 const reading = document.querySelector<HTMLButtonElement>('[data-panel=reading]')!
 const gpu = document.querySelector<HTMLButtonElement>('[data-panel=gpu]')!
 const codex = document.querySelector<HTMLButtonElement>('[data-panel=codex]')!
+const panelButtons = { checkin, tasks, submissions, reading, gpu, codex }
+const dial = mountRailDial(panelButtons, updatePointer)
+const shortcuts = document.querySelector('#rail-shortcuts')!
 const renderQuotaOrbit = (id: string, remaining: number | null | undefined) => {
   document.querySelector<SVGCircleElement>('#' + id)!.style.strokeDashoffset = String(100 - Math.max(0, Math.min(100, remaining ?? 0)))
 }
@@ -83,10 +104,13 @@ const orbit = (id: string, value: number | null) => document.querySelector('#' +
 const renderReading = () => {
   const { progress, queued, paused, unread, failed, queueError } = readingState
   reading.classList.toggle('is-translating', Boolean(progress || queued))
+  reading.classList.toggle('has-progress-value', progress?.percent != null)
   reading.classList.toggle('is-unknown', Boolean(progress && progress.percent === null))
-  document.querySelector('#reading-status')!.textContent = progress ? progress.percent === null ? '准备中' : percent(progress.percent)
-    : queued ? paused ? '暂停' : queueError ? '翻译待设置' : queued + ' 篇排队' : (unread ?? 0) + ' 篇'
+  document.querySelector('#reading-status')!.textContent = progress ? progress.percent === null ? '准备中' : '翻译 ' + percent(progress.percent)
+    : queued ? paused ? '已暂停' : queueError ? '翻译待设置' : queued + ' 篇排队' : (unread ?? 0) + ' 篇待阅'
   orbit('reading-progress', progress?.percent ?? null)
+  miniProgress.hidden = progress?.percent == null || reading.hidden
+  miniProgress.textContent = progress?.percent == null ? '' : percent(progress.percent)
   reading.title = progress ? progress.stage : queued ? paused ? '翻译队列已暂停' : queueError || queued + ' 篇等待翻译' : (unread ?? 0) + ' 篇待阅读' + (failed ? '，' + failed + ' 篇翻译需重试' : '') + '；可拖入 PDF'
 }
 let requestId = 0
@@ -103,10 +127,12 @@ const refreshOverview = async () => {
   checkin.title = '内环 · 本周 ' + percent(state.attendance.week) + '；外环 · 本月 ' + percent(state.attendance.month)
   checkin.setAttribute('aria-description', checkin.title)
   document.querySelector('#task-status')!.textContent = state.tasks.remaining ? state.tasks.remaining + ' 项' : '已完成'
+  document.querySelector<HTMLElement>('#task-unit')!.hidden = state.tasks.remaining === 0
   tasks.classList.toggle('is-complete', state.tasks.remaining === 0)
   tasks.title = state.tasks.remaining + ' 项未完成；今日 ' + state.tasks.completedToday + ' / ' + state.tasks.totalToday
   const days = state.submissions.dueDays
-  document.querySelector('#submission-status')!.textContent = days === null ? state.submissions.active + ' 篇' : days < 0 ? '逾 ' + -days + ' 天' : days === 0 ? '今天' : days + ' 天'
+  document.querySelector('#submission-status')!.textContent = days === null ? state.submissions.active + ' 篇进行中'
+    : days < 0 ? '已逾期 ' + -days + ' 天' : days === 0 ? '今天截止' : '返修剩 ' + days + ' 天'
   submissions.classList.toggle('is-urgent', days !== null && days <= 3)
   submissions.title = days === null ? state.submissions.active + ' 篇投稿进行中' : (state.submissions.title ?? '') + ' · 返修' + (days < 0 ? '已逾期 ' + -days + ' 天' : days === 0 ? '今天截止' : '还有 ' + days + ' 天')
   readingState = { ...state.reading, progress: seenProgress === progressRevision ? state.reading.progress : readingState.progress }
@@ -125,10 +151,26 @@ window.workbench.onTranslationProgress(progress => {
 })
 const atMidnight = () => { const next = new Date(); next.setHours(24,0,1,0); setTimeout(() => { void refreshOverview(); atMidnight() }, next.getTime() - Date.now()) }
 atMidnight()
-reading.addEventListener('dragover', event => { event.preventDefault(); if (event.dataTransfer) event.dataTransfer.dropEffect='copy'; reading.classList.add('is-dragging') })
-reading.addEventListener('dragleave', event => { if (!reading.contains(event.relatedTarget as Node)) reading.classList.remove('is-dragging') })
-reading.addEventListener('drop', async event => {
-  event.preventDefault(); reading.classList.remove('is-dragging')
+// The folded edge and the expanded reading target share the original import path.
+const isReadingDrop = (event: DragEvent) => !reading.hidden && (
+  !document.documentElement.dataset.dialOpen || reading.contains(event.target as Node)
+)
+const clearDrop = () => { reading.classList.remove('is-dragging'); nav.classList.remove('accept-pdf') }
+nav.addEventListener('dragover', event => {
+  event.preventDefault()
+  if (!isReadingDrop(event)) { clearDrop(); return }
+  if (event.dataTransfer) event.dataTransfer.dropEffect='copy'
+  reading.classList.add('is-dragging')
+  nav.classList.add('accept-pdf')
+})
+nav.addEventListener('dragleave', event => {
+  if (!nav.contains(event.relatedTarget as Node)) clearDrop()
+})
+nav.addEventListener('drop', async event => {
+  event.preventDefault()
+  clearDrop()
+  if (!isReadingDrop(event)) return
+  dial.hide()
   const paths = [...(event.dataTransfer?.files ?? [])].filter(f => f.name.toLowerCase().endsWith('.pdf')).map(f => window.workbench.droppedFilePath(f)).filter(Boolean)
   if (!paths.length) { showError({ok:false,error:{message:'请拖入 PDF 文件'}}); return }
   document.querySelector('#reading-status')!.textContent='保存中'
@@ -139,6 +181,17 @@ reading.addEventListener('drop', async event => {
   if (result.ok && result.data.translationMessage) reading.title=result.data.translationMessage
 })
 const launcher = document.querySelector<HTMLButtonElement>('#workbench')!
+// The rail stays mounted while the panel is closed. Track only its own hit area.
+const orb = launcher.querySelector<HTMLElement>('.light-orb')!
+paintPearl(orb.querySelector('canvas')!)
+let stopGaze: (() => void) | undefined
+function updateGaze() {
+  stopGaze?.()
+  orb.dataset.still = String(motionPolicy.matches)
+  stopGaze = motionPolicy.matches ? undefined : followPointer(orb, true)
+}
+updateGaze()
+motionPolicy.addEventListener('change', updateGaze)
 const renderWater = mountWaterReminder(checkin, launcher, updatePointer, showError)
 const noticeAnchors = { checkin, gpu, cpolar: gpu, task: tasks }
 const noticeLanes = [checkin, gpu, tasks, launcher].map(anchor => ({ anchor, render: mountRailNotice(anchor, updatePointer, showError) }))
@@ -150,34 +203,50 @@ launcher.addEventListener('click', async () => {
 })
 let renderedOrder = ''
 let renderedLayout = ''
+let reminderKey = ''
 const renderWidget = (snapshot: WidgetSnapshot) => {
-  document.documentElement.dataset.panelOpen = String(snapshot.visible)
-  document.documentElement.dataset.widgetTheme = snapshot.preferences.theme
-  document.documentElement.style.setProperty('--glass-opacity', String(snapshot.preferences.glassOpacity))
-  const shortcuts = document.querySelector('#rail-shortcuts')!
-  const order = snapshot.preferences.railOrder.join(',')
-  const layout = order + ':' + snapshot.preferences.hiddenPanels.join(',')
-  const positions = renderedLayout && renderedLayout !== layout ? captureDesktopPositions(shortcuts.querySelectorAll<HTMLElement>('.rail-slot')) : null
-  for (const id of snapshot.preferences.railOrder) {
-    const button = document.querySelector<HTMLButtonElement>(`[data-panel=${id}]`)!
-    button.hidden = snapshot.preferences.hiddenPanels.includes(id)
-    button.parentElement!.hidden = button.hidden
-    if (order !== renderedOrder) shortcuts.append(button.parentElement!)
+  const root = document.documentElement
+  const { theme, glassOpacity, railOrder, hiddenPanels } = snapshot.preferences
+  if (root.dataset.panelOpen !== String(snapshot.visible)) root.dataset.panelOpen = String(snapshot.visible)
+  if (root.dataset.widgetTheme !== theme) {
+    root.dataset.widgetTheme = theme
+    applyAppearance(theme === 'midnight')
   }
-  renderedOrder = order
-  renderedLayout = layout
-  if (positions) animateDesktopReorder(positions, updatePointer)
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-panel]')) {
+  if (root.style.getPropertyValue('--glass-opacity') !== String(glassOpacity)) {
+    root.style.setProperty('--glass-opacity', String(glassOpacity))
+  }
+  const order = railOrder.join(',')
+  const layout = order + ':' + hiddenPanels.join(',')
+  if (layout !== renderedLayout) {
+    for (const id of railOrder) {
+      const button = panelButtons[id]
+      button.hidden = hiddenPanels.includes(id)
+      if (order !== renderedOrder) shortcuts.append(button)
+    }
+    dial.sync(railOrder.filter(id => !hiddenPanels.includes(id)))
+    renderedOrder = order
+    renderedLayout = layout
+    renderReading()
+    updatePointer()
+  }
+  for (const button of Object.values(panelButtons)) {
     const selected = snapshot.visible && snapshot.panel === button.dataset.panel
-    button.setAttribute('aria-pressed', String(selected))
+    if (button.getAttribute('aria-pressed') !== String(selected)) button.setAttribute('aria-pressed', String(selected))
     if (!button.classList.contains('is-opening')) button.classList.toggle('is-docked', selected)
   }
-  launcher.setAttribute('aria-pressed', String(Boolean(snapshot.workbenchVisible)))
-  if (snapshot.workbenchVisible) { launcher.classList.remove('is-opening'); launcher.setAttribute('aria-busy', 'false') }
+  const active = String(Boolean(snapshot.workbenchVisible))
+  if (launcher.getAttribute('aria-pressed') !== active) launcher.setAttribute('aria-pressed', active)
+  if (snapshot.workbenchVisible && launcher.classList.contains('is-opening')) {
+    launcher.classList.remove('is-opening')
+    launcher.setAttribute('aria-busy', 'false')
+  }
+  const alerts = snapshot.notices.map(item => item.id).join(',') + (snapshot.waterReminderAt && snapshot.waterReminderAt <= Date.now() ? snapshot.waterReminderAt : '')
+  if (alerts !== reminderKey && alerts) dial.hide()
+  reminderKey = alerts
   renderWater(snapshot.waterReminderAt)
   for (const { anchor, render } of noticeLanes) {
     render(snapshot.notices.filter(item => (noticeAnchors[item.kind].hidden ? launcher : noticeAnchors[item.kind]) === anchor))
   }
 }
-void window.workbench.widgetSnapshot().then(result => { if (result.ok) renderWidget(result.data) })
+void window.workbench.widgetSnapshot().then(result => { if (result.ok && !renderedLayout) renderWidget(result.data) })
 window.workbench.onWidgetChanged(renderWidget)

@@ -1,16 +1,14 @@
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, basename, resolve, join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { resolve, join } from 'node:path'
 import { format, addDays } from 'date-fns'
 import { waitForAsync } from './test-helpers.mjs'
 
 const executablePath = process.env.WORKBENCH_TEST_EXECUTABLE
-const directory = resolve('验收记录/日历汇总', executablePath ? 'packaged' : 'development')
+const directory = resolve('test-results/calendar', String(Date.now()))
 mkdirSync(directory, { recursive: true })
-const tempRoot = realpathSync(tmpdir())
-const dataDirectory = mkdtempSync(join(tempRoot, 'workbench-calendar-'))
+const dataDirectory = join(directory,'profile')
 const env = {
   ...process.env,
   WORKBENCH_DATA_DIR: dataDirectory,
@@ -32,11 +30,13 @@ const snapshot = async () => {
   assert.equal(result.ok, true)
   return result.data
 }
-const nav = async (name) =>
-  page
+const nav = async (name) => {
+  await page
     .getByRole('navigation', { name: '研究计划视图' })
     .getByRole('button', { name: new RegExp(`^${name}`) })
     .click()
+  await page.locator('.workspace-stage[inert]').waitFor({ state: 'detached' })
+}
 const titles = async () => page.locator('.calendar-view .block-title').allTextContents()
 async function launch() {
   app = await electron.launch({
@@ -46,7 +46,8 @@ async function launch() {
   page = await app.firstWindow()
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0]
-    window.hide()
+    window.showInactive()
+    window.webContents.setBackgroundThrottling(false)
     window.setBounds({ width: 1440, height: 1000 })
   })
   page.on('pageerror', (error) => errors.push(error.message))
@@ -150,7 +151,8 @@ try {
       .count(),
     1
   )
-  assert.match(await page.locator('.workspace-breadcrumb').innerText(), /研究计划.*日历/s)
+  assert.match(await page.locator('.sidebar-module').innerText(), /研究计划/)
+  await page.getByRole('heading', { name: '日历', exact: true }).waitFor()
   assert.equal(await page.locator('.project-nav, .project-overview').count(), 0)
   assert.equal(await page.getByLabel('新计划所属项目').inputValue(), '')
   assert.equal(
@@ -191,6 +193,7 @@ try {
     .click()
   assert.deepEqual((await titles()).sort(), ['重建实验', '方法章节', '归档项目安排'].sort())
   await nav('全部任务')
+  await page.getByRole('button', { name: '项目卡片' }).click()
   assert.equal(await page.locator('.plan-note').filter({ hasText: '已归档课题' }).count(), 1)
   assert.equal(
     await page.getByRole('button', { name: '管理项目 已归档课题', exact: true }).count(),
@@ -259,7 +262,4 @@ try {
   throw error
 } finally {
   if (app) await app.close()
-  const target = realpathSync(dataDirectory)
-  if (dirname(target) === tempRoot && basename(target).startsWith('workbench-calendar-'))
-    rmSync(target, { recursive: true, force: true })
 }

@@ -127,22 +127,22 @@ try {
   await nav.getByRole('button', { name: '文献阅读', exact: true }).click()
   if (!baseline) {
     const counts = await page.locator('.folder-name small').evaluateAll(elements => elements.map(element => element.getBoundingClientRect().right))
-    assert.ok(counts.length >= 2 && Math.max(...counts) - Math.min(...counts) < 2, 'Arvix and ordinary folder counts share one column')
-    checks.push('Arvix and ordinary folder counts align')
+    assert.ok(counts.length >= 2 && Math.max(...counts) - Math.min(...counts) < 2, 'arXiv 收藏 and ordinary folder counts share one column')
+    checks.push('arXiv 收藏 and ordinary folder counts align')
   }
   await page.getByRole('button', { name: /Arxiv Daily/ }).first().click()
   await capture('light-arxiv-discovery')
   if (!baseline) {
     assert.equal(await page.getByTestId('paper-card').count(), 0)
-    await page.getByRole('button', { name: /^Arvix/ }).click()
-    await page.getByRole('heading', { name: 'Arvix', exact: true }).waitFor()
+    await page.getByRole('button', { name: /^arXiv 收藏/ }).click()
+    await page.getByRole('heading', { name: 'arXiv 收藏', exact: true }).waitFor()
     assert.equal(await page.getByRole('button', { name: '立即检索', exact: true }).count(), 0)
     await capture('light-arvix-reading')
-    checks.push('Discovery and Arvix reading are separate views')
+    checks.push('Discovery and arXiv 收藏 reading are separate views')
   }
   await nav.getByRole('button', { name: '设置', exact: true }).click()
   await page.locator('#assistant-settings').waitFor()
-  for (const label of ['AI 助手', '文件保存']) {
+  for (const label of ['小研 AI', '文件保存']) {
     await page.getByRole('navigation', { name: '设置分类' }).getByRole('button', { name: label, exact: true }).click()
     await capture(`light-settings-${label}`)
   }
@@ -164,7 +164,7 @@ try {
       await nav.getByRole('button', { name: label, exact: true }).click()
       await page.locator(selector).waitFor()
       if (label === '文献阅读') {
-        assert.ok(await page.locator('.folder-name > span').filter({ hasText: /^Arvix$/ }).evaluate(element => element.scrollWidth <= element.clientWidth), 'Arvix remains readable at 18px in the minimum window')
+        assert.ok(await page.locator('.folder-name > span').filter({ hasText: /^arXiv 收藏$/ }).evaluate(element => element.scrollWidth <= element.clientWidth), 'arXiv 收藏 remains readable at 18px in the minimum window')
       }
       await capture(`compact-dark-${label}`)
     }

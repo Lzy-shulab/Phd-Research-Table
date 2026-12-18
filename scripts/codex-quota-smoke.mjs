@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -31,9 +32,16 @@ const geometry = page => page.evaluate(() => {
 })
 try {
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button', { name: 'Codex 额度', exact: true }).waitFor()
+  await rail.locator('#workbench').waitFor()
   assert.equal(app.windows().length, 1)
-  await rail.getByRole('button', { name: 'Codex 额度', exact: true }).click()
+  const live = process.argv.includes('--live')
+  if (!live) await app.evaluate(({ipcMain}) => {
+    ipcMain.removeHandler('codex:usage')
+    ipcMain.handle('codex:usage', () => ({ ok:true, data:globalThis.usageFixture ?? {
+      windows: [], updatedAt:null,error:null,availableResetCredits:null,resetExpirations:null
+    }}))
+  })
+  await openShortcut(rail, 'Codex 额度')
   const panel = await pageWith('panel=codex')
   await panel.getByRole('button', { name: '刷新额度', exact: true }).waitFor()
   assert.equal(app.windows().length, 2)
@@ -42,7 +50,7 @@ try {
   const single = { windows: [{ label: '本周', durationMinutes: 10080, remainingPercent: 76, resetsAt: now + 86400000 }], availableResetCredits: 3, resetExpirations: [now + 86400000 * 7, now + 86400000 * 14, null], updatedAt: now, error: null }
   await publish(single)
   await panel.getByRole('progressbar', { name: '本周剩余额度' }).waitFor()
-  await rail.getByText('周 76%', { exact: true }).waitFor()
+  await rail.waitForFunction(()=>document.querySelector('#codex-status')?.textContent==='周 76%')
   await panel.getByRole('button', { name: /完整重置/ }).click()
   await panel.getByText('到期时间未提供', { exact: true }).waitFor()
   await panel.waitForTimeout(600)
@@ -51,7 +59,7 @@ try {
   const dual = { ...single, windows: [{ label: '5 小时', durationMinutes: 300, remainingPercent: 8, resetsAt: now + 3600000 }, ...single.windows] }
   await publish(dual)
   await panel.getByRole('progressbar', { name: '5 小时剩余额度' }).waitFor()
-  await rail.getByText('5h 8% / 周 76%', { exact: true }).waitFor()
+  await rail.waitForFunction(()=>document.querySelector('#codex-status')?.textContent==='5h 8% / 周 76%')
   const dial = await rail.evaluate(() => ({
     fiveHour: document.querySelector('#codex-five-hour-orbit').style.strokeDashoffset,
     weekly: document.querySelector('#codex-week-orbit').style.strokeDashoffset,
@@ -67,11 +75,11 @@ try {
   const railFits = await rail.evaluate(() => [...document.querySelectorAll('nav button')].every(button => button.getBoundingClientRect().bottom <= innerHeight))
   assert.equal(railFits, true)
   pass('five-hour and weekly quota animate directly on the compact note; all rail entries fit without clipping')
-  await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().includes('rail.html')); window.setSize(176, 480) })
+  await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().includes('rail.html')); window.setSize(512, 480) })
   await rail.getByRole('button', { name: '打开 PhD 工作台', exact: true }).scrollIntoViewIfNeeded()
   assert.equal(await rail.evaluate(() => document.querySelector('#workbench').getBoundingClientRect().bottom <= innerHeight), true)
-  await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().includes('rail.html')); window.setSize(176, 536) })
-  pass('short display areas keep the launcher reachable by scrolling')
+  await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows().find(window => window.webContents.getURL().includes('rail.html')); window.setSize(512, 736) })
+  pass('short display areas keep the launcher reachable')
   unwrap(await panel.evaluate(() => window.workbench.updateWidgetPreferences({ scale: .8 })))
   await panel.waitForTimeout(250)
   const scaled = await geometry(panel)
@@ -80,7 +88,7 @@ try {
   pass('manual 80% scale preserves panel layout')
   await publish({ ...dual, error: '暂时无法读取 Codex 额度，请稍后刷新。' })
   await panel.getByText('显示上次读取结果', { exact: true }).waitFor()
-  await rail.getByText('待更新', { exact: true }).waitFor()
+  await rail.waitForFunction(()=>document.querySelector('#codex-status')?.textContent==='待更新')
   assert.equal(await panel.getByRole('progressbar', { name: '本周剩余额度' }).getAttribute('aria-valuenow'), '76')
   pass('failed updates retain values and mark the summary as stale')
   await publish({ ...single, availableResetCredits: null, resetExpirations: null, windows: [{ ...single.windows[0], remainingPercent: null }] })
@@ -88,15 +96,16 @@ try {
   assert.equal(await panel.getByRole('progressbar', { name: '本周剩余额度' }).getAttribute('aria-valuenow'), null)
   pass('unavailable values remain unknown rather than displaying zero')
   unwrap(await panel.evaluate(() => window.workbench.updateWidgetPreferences({ scale: null })))
+  if (!live) await app.evaluate((_,value)=>{ globalThis.usageFixture=value },dual)
   const real = unwrap(await panel.evaluate(() => window.workbench.codexUsage(true)))
   assert.equal(real.error, null, real.error)
   assert.ok(real.updatedAt && real.windows.length > 0)
   await panel.waitForTimeout(600)
-  await panel.screenshot({ path: join(output, 'live.png'), scale: 'css' })
-  pass('installed Codex app-server returns real account quota through the desktop IPC')
-  await rail.getByRole('button', { name: '任务总览', exact: true }).click()
+  if (live) await panel.screenshot({ path: join(output, 'live.png'), scale: 'css' })
+  pass(live ? 'installed Codex app-server returns real quota through IPC' : 'isolated quota fixture returns two windows through IPC')
+  await openShortcut(rail, '任务总览')
   await panel.getByRole('tablist', { name: '任务范围' }).waitFor()
-  await rail.getByRole('button', { name: 'Codex 额度', exact: true }).click()
+  await openShortcut(rail, 'Codex 额度')
   await panel.getByRole('button', { name: '刷新额度', exact: true }).waitFor()
   await panel.getByRole('button', { name: '刷新额度', exact: true }).click()
   await panel.getByRole('button', { name: '刷新额度', exact: true }).waitFor({ state: 'visible' })
@@ -104,10 +113,10 @@ try {
   await panel.emulateMedia({ reducedMotion: 'reduce' })
   await panel.getByRole('button', { name: '收起面板', exact: true }).click()
   await panel.waitForTimeout(250)
-  await rail.getByRole('button', { name: 'Codex 额度', exact: true }).click()
+  await openShortcut(rail, 'Codex 额度')
   await panel.waitForTimeout(250)
   assert.ok(await panel.evaluate(() => Number(getComputedStyle(document.querySelector('.desktop-header')).opacity) > .9))
   pass('switching, refresh and reduced-motion collapse/reopen remain usable')
   assert.deepEqual(errors, [])
-  writeFileSync(join(output, 'result.json'), JSON.stringify({ checks, errors, geometry: { full, scaled }, liveWindows: real.windows.length, liveResetCountProvided: real.availableResetCredits !== null }, null, 2))
+  writeFileSync(join(output, 'result.json'), JSON.stringify({ checks, errors, geometry: { full, scaled }, live, windows: real.windows.length, resetCountProvided: real.availableResetCredits !== null }, null, 2))
 } finally { await app.close() }

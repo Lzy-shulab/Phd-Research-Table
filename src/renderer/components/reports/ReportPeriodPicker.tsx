@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { monthWeeks, type ReportSelection } from '../../../domain/reports'
 import { isCalendarDate } from '../../../domain/validation'
 import * as Select from '@radix-ui/react-select'
@@ -8,10 +9,10 @@ export function ReportPeriodPicker({ label, selection, onChange }: {
 }) {
   const weeks = monthWeeks(selection.month)
   return <div className="report-local-period">
-    <div className="plan-layout-switch" role="group" aria-label={`${label}周期`}>
+    <SegmentedControl className="plan-layout-switch" label={`${label}周期`} value={selection.period}>
       {(['week', 'month'] as const).map(period => <button key={period} aria-pressed={selection.period === period}
         onClick={() => onChange({ ...selection, period })}>{period === 'week' ? '按周' : '按月'}</button>)}
-    </div>
+    </SegmentedControl>
     <input type="month" aria-label={`${label}月份`} value={selection.month} onChange={event => {
       const month = event.target.value
       if (isCalendarDate(`${month}-01`)) onChange({ ...selection, month, week: Math.min(selection.week, monthWeeks(month).length - 1) })

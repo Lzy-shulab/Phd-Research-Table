@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { CalendarClock, ChevronDown, Plus, Settings2, Trash2 } from 'lucide-react'
 import type { ImportantCountdown } from '../../../shared/countdowns'
 import { countdownTime } from '../../../shared/countdowns'

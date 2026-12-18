@@ -1,6 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode, type RefObject } from 'react'
 import { Button } from './button'
 
 // shadcn-style composition; Radix owns focus trapping, Escape, and focus restoration.
@@ -9,6 +9,8 @@ export function Dialog({
   onOpenChange,
   title,
   description,
+  initialFocus,
+  onExited,
   className,
   children
 }: {
@@ -16,6 +18,8 @@ export function Dialog({
   onOpenChange: (open: boolean) => void
   title: string
   description?: string
+  initialFocus?: RefObject<HTMLElement | null>
+  onExited?: () => void
   className?: string
   children: ReactNode
 }) {
@@ -24,9 +28,21 @@ export function Dialog({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay" />
-        <DialogPrimitive.Content {...(!description ? { 'aria-describedby': undefined } : {})} className={`dialog-content ${className ?? ''}`} onCloseAutoFocus={(event) => {
+        <DialogPrimitive.Content {...(!description ? { 'aria-describedby': undefined } : {})} className={`dialog-content ${className ?? ''}`} onOpenAutoFocus={event => {
+          origin.current = document.activeElement
+          if (initialFocus?.current) {
+            event.preventDefault()
+            initialFocus.current.focus({ preventScroll: true })
+          }
+        }} onCloseAutoFocus={(event) => {
+          if (!open) onExited?.()
           const element = origin.current
-          if (element instanceof HTMLElement && element.isConnected) { event.preventDefault(); element.focus() }
+          const next = document.querySelector('[role="dialog"][data-state="open"]')
+          if (next && (!element || !next.contains(element))) { event.preventDefault(); return }
+          if (element instanceof HTMLElement && element.isConnected && !element.closest('[inert]')) {
+            event.preventDefault()
+            element.focus({ preventScroll: true })
+          }
         }}>
           <DialogPrimitive.Title className="dialog-title">{title}</DialogPrimitive.Title>
           {description && <DialogPrimitive.Description className="dialog-description">

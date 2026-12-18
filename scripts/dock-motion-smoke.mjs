@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const executablePath = process.env.WORKBENCH_TEST_EXECUTABLE
-const evidence = resolve('test-results/dock-motion', executablePath ? 'packaged' : 'development')
+const evidence = resolve('test-results/dock-motion', (executablePath ? 'packaged-' : 'development-')+Date.now())
 const profile = join(evidence, `data-${Date.now()}`)
 mkdirSync(profile, { recursive: true })
 const env = {
@@ -57,7 +57,7 @@ try {
   })
   assert.ok(Math.abs(hidden.bottom - hidden.panelBottom) <= 2, JSON.stringify(hidden))
   assert.ok(hidden.panelBottom - hidden.dockTop <= 14, JSON.stringify(hidden))
-  assert.equal(hidden.radius, 0)
+  assert.ok(hidden.radius >= hidden.dockHeight / 2, 'Floating navigation should keep its capsule ends')
   assert.notEqual(hidden.transitionDuration, '0s')
   await page.screenshot({ path: join(evidence, 'dock-hidden.png'), animations: 'disabled', scale: 'css' })
 
@@ -68,8 +68,15 @@ try {
     const rect = element.getBoundingClientRect()
     return { top: rect.top, bottom: rect.bottom }
   })
-  assert.ok(Math.abs(shown.top - (hidden.bottom - hidden.dockHeight)) <= 2, JSON.stringify(shown))
-  assert.ok(Math.abs(shown.bottom - hidden.bottom) <= 2, JSON.stringify(shown))
+  assert.ok(Math.abs(shown.top - (hidden.bottom - hidden.dockHeight - 10)) <= 2, JSON.stringify(shown))
+  assert.ok(Math.abs(shown.bottom - (hidden.bottom - 10)) <= 2, JSON.stringify(shown))
+  assert.equal(await page.locator('.dock-item').count(), 7)
+  const selected = await page.evaluate(() => {
+    const indicator = document.querySelector('.dock-selection').getBoundingClientRect()
+    const item = document.querySelector('.dock-item[aria-current=page]').getBoundingClientRect()
+    return Math.abs(indicator.x - item.x) <= 1 && Math.abs(indicator.width - item.width) <= 1
+  })
+  assert.ok(selected, 'Selection must align with the active workspace')
   await page.screenshot({ path: join(evidence, 'dock-revealed.png'), animations: 'disabled', scale: 'css' })
 
   // Leaving sideways along the bottom edge must hide just like leaving upward.

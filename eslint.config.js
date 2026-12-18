@@ -9,6 +9,10 @@ export default tseslint.config(
     ignores: [
       'node_modules/**',
       'out/**',
+      'out-mobile/**',
+      '.tools/**',
+      'tmp/**',
+      'mobile/android/**',
       'release/**',
       'test-results/**',
       'delete/**',

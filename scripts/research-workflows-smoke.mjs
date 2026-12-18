@@ -102,7 +102,8 @@ try {
   const layout = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, overflowX: document.documentElement.scrollWidth > innerWidth, main: document.querySelector('.main-region').getBoundingClientRect().toJSON() }))
   assert.equal(layout.overflowX, false)
   await page.screenshot({ path: resolve(directory, '1100x700-compact-large-light.png'), animations: 'disabled' })
-  await page.getByRole('group', { name: '显示模式' }).getByRole('button', { name: '深色', exact: true }).click()
+  await page.getByRole('button', { name: '极夜黑背景', exact: true }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
   await page.screenshot({ path: resolve(directory, '1100x700-compact-large-dark.png'), animations: 'disabled' })
   check('Remembered compact mode keeps primary content reachable at 1100×700 with 18px text in light and dark themes')
 

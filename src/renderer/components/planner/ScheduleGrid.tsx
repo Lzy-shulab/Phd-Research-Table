@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { motionPolicy } from '../../lib/motion-preference'
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { formatDate, calendarLabel } from '../../lib/dates'
 import { useScheduleGesture, type ScheduleSlot } from '../../hooks/use-schedule-gesture'
 import { Plus } from 'lucide-react'
@@ -13,6 +14,35 @@ import { Dialog } from '../ui/dialog'
 import { ProjectSelect } from '../projects/ProjectSelect'
 
 const hourHeight = HOUR_HEIGHT
+// Slot controls stay mounted while the dragged task is moving.
+const HourSlots = memo(function HourSlots({ day, begin, scheduleSlot }: {
+  day: string
+  begin: ReturnType<typeof useScheduleGesture>['begin']
+  scheduleSlot: (day: string, hour: number) => void
+}) {
+  return Array.from({ length: 24 }, (_, hour) => (
+    <button
+      key={hour}
+      className="hour-slot"
+      style={{ top: hour * hourHeight, height: hourHeight }}
+      aria-label={`安排任务 ${day} ${hour.toString().padStart(2, '0')}:00`}
+      onPointerDown={(event) => begin(event, 'create', day)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          scheduleSlot(day, hour)
+        }
+      }}
+      onClick={(event) => { if (event.detail === 0) scheduleSlot(day, hour) }}
+    >
+      <span>
+        <Plus size={12} />
+        {`${hour.toString().padStart(2, '0')}:00`}
+      </span>
+    </button>
+  ))
+})
+
 export function ScheduleGrid({
   dates,
   tasks,
@@ -31,6 +61,8 @@ export function ScheduleGrid({
     : activeProjects.some((p) => p.id === scopeId) ? scopeId!
     : activeProjects.length === 1 ? activeProjects[0]!.id : ''
   const select = useWorkbench((s) => s.selectTask)
+  const setCalendar = useWorkbench((s) => s.setCalendar)
+  const selectedDate = useWorkbench((s) => s.calendarDate)
   const selectedId = useWorkbench((s) => s.selectedTaskId)
   const create = useWorkbench((s) => s.createTask)
   const edit = useWorkbench((s) => s.editTask)
@@ -48,15 +80,40 @@ export function ScheduleGrid({
   } : null
   const displayTasks = previewTask ? tasks.map((t) => t.id === previewTask.id ? previewTask : t) : tasks
   const rangeKey = dates.map(dateKey).join(',')
-  useEffect(() => {
-    if (viewport.current) viewport.current.scrollTop = 8 * hourHeight
-  }, [rangeKey])
-  const scheduleSlot = (date: string, hour: number) => {
+  const lastRange = useRef(rangeKey)
+  useLayoutEffect(() => {
+    const scroller = viewport.current
+    if (!scroller) return
+    scroller.scrollTop = 8 * hourHeight
+    const from = lastRange.current
+    lastRange.current = rangeKey
+    if (from === rangeKey || compact || motionPolicy.matches) return
+    const distance = from < rangeKey ? 12 : -12
+    // Move only the clipped viewport. Its scroll origin and every hour's
+    // drag target remain in the coordinate space of the current date.
+    const animation = scroller.animate([
+      { opacity: .74, transform: 'translateX(' + distance + 'px)' },
+      { opacity: 1, transform: 'none' }
+    ], {duration:205, easing:'cubic-bezier(.17,.85,.26,1)'})
+    return () => animation.cancel()
+  }, [rangeKey,compact])
+  const scheduleSlot = useCallback((date: string, hour: number) => {
     if (!canCreate) return
     setTitle('')
     setChosenProject('')
     setSlot({ date, start: hour * 60, end: Math.min(hour * 60 + 60, 1439) })
-  }
+  }, [canCreate])
+  const anytime = useMemo(() => {
+    const byDay = new Map<string,Task[]>()
+    for (const task of tasks) {
+      if (!task.scheduledDate || task.startTime) continue
+      const items = byDay.get(task.scheduledDate) ?? []
+      items.push(task)
+      byDay.set(task.scheduledDate, items)
+    }
+    return byDay
+  }, [tasks])
+  const today = dateKey(now)
   return (
     <>
       <div className={cn('schedule-viewport', compact && 'compact')} ref={viewport}>
@@ -70,23 +127,27 @@ export function ScheduleGrid({
                 <span>本地时间</span>
               </div>
               {dates.map((date) => (
-                <div
+                <button type="button"
                   key={dateKey(date)}
+                  aria-label={dates.length > 1 ? `查看 ${dateKey(date)} 的日程` : '返回周视图'}
+                  aria-current={dateKey(date) === today ? 'date' : undefined}
+                  title={dates.length > 1 ? '查看当天日程' : '返回周视图'}
+                  onClick={() => setCalendar(dateKey(date), dates.length > 1 ? 'day' : 'week')}
                   className={cn(
                     'calendar-day-heading',
-                    dateKey(date) === dateKey(now) && 'is-today'
+                    dateKey(date) === selectedDate && 'is-focused-date',
+                    dateKey(date) === today && 'is-today'
                   )}
                 >
                   <span>{formatDate(date, 'EEE')}</span>
                   <strong>{formatDate(date, 'd')}</strong>
-                </div>
+                </button>
               ))}
               <div className="anytime-axis">未指定时间</div>
               {dates.map((date) => (
                 <div key={dateKey(date)} className={cn('calendar-anytime', expandedAnytime.has(dateKey(date)) && 'is-expanded')}>
                   <div className="anytime-items">
-                  {tasks
-                    .filter((t) => t.scheduledDate === dateKey(date) && !t.startTime)
+                  {(anytime.get(dateKey(date)) ?? [])
                     .slice(0, expandedAnytime.has(dateKey(date)) ? undefined : 3)
                     .map((t) => {
                       const p = projects.find((p) => p.id === t.projectId)
@@ -102,11 +163,11 @@ export function ScheduleGrid({
                       )
                     })}
                   </div>
-                  {tasks.filter((t) => t.scheduledDate === dateKey(date) && !t.startTime).length > 3 && <button className="anytime-more" onClick={() => setExpandedAnytime((current) => {
+                  {(anytime.get(dateKey(date))?.length ?? 0) > 3 && <button className="anytime-more" onClick={() => setExpandedAnytime((current) => {
                     const next = new Set(current), key = dateKey(date)
                     if (next.has(key)) next.delete(key); else next.add(key)
                     return next
-                  })}>{expandedAnytime.has(dateKey(date)) ? '收起' : `还有 ${tasks.filter((t) => t.scheduledDate === dateKey(date) && !t.startTime).length - 3} 项`}</button>}
+                  })}>{expandedAnytime.has(dateKey(date)) ? '收起' : `还有 ${(anytime.get(dateKey(date))?.length ?? 0) - 3} 项`}</button>}
                   <button
                     className="anytime-add"
                     aria-label={`为 ${calendarLabel(dateKey(date))} 添加未指定时间的任务`}
@@ -137,30 +198,10 @@ export function ScheduleGrid({
               <div
                 key={key}
                 data-date={key}
-                className={cn('schedule-day', key === dateKey(now) && 'current-day')}
+                className={cn('schedule-day', key === today && 'current-day')}
                 style={{ height: 24 * hourHeight }}
               >
-                {Array.from({ length: 24 }, (_, hour) => (
-                  <button
-                    key={hour}
-                    className="hour-slot"
-                    style={{ top: hour * hourHeight, height: hourHeight }}
-                    aria-label={`安排任务 ${key} ${hour.toString().padStart(2, '0')}:00`}
-                    onPointerDown={(event) => begin(event, 'create', key)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        scheduleSlot(key, hour)
-                      }
-                    }}
-                    onClick={(event) => { if (event.detail === 0) scheduleSlot(key, hour) }}
-                  >
-                    <span>
-                      <Plus size={12} />
-                      {`${hour.toString().padStart(2, '0')}:00`}
-                    </span>
-                  </button>
-                ))}
+                <HourSlots day={key} begin={begin} scheduleSlot={scheduleSlot} />
                 {blocks.map((block) => {
                   const { task } = block
                   const project = projects.find((p) => p.id === task.projectId)
@@ -229,7 +270,7 @@ export function ScheduleGrid({
                     <span>{timeFromMinutes(preview.start)}{preview.end !== null ? `–${timeFromMinutes(preview.end)}` : ''}</span>
                   </div>
                 )}
-                {key === dateKey(now) && (
+                {key === today && (
                   <div
                     className="now-line"
                     style={{ top: (now.getHours() + now.getMinutes() / 60) * hourHeight }}

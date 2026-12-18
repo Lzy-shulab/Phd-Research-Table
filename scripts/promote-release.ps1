@@ -69,5 +69,24 @@ foreach($entry in $newPlan) {
   $actual=Inventory $entry.Target
   if($actual.Count -ne $entry.Inventory.Count -or $actual.Bytes -ne $entry.Inventory.Bytes) { throw 'Promoted inventory differs.' }
 }
+# Launching a packaged build during verification can register its staging
+# directory in the Start menu. Fix only that exact program link after the move.
+$menuLink = Join-Path ([Environment]::GetFolderPath('Programs')) 'PhD 科研工作台.lnk'
+if (Test-Path -LiteralPath $menuLink -PathType Leaf) {
+  $shell = New-Object -ComObject WScript.Shell
+  $link = $shell.CreateShortcut($menuLink)
+  $stagedProgram = Join-Path $stage 'win-unpacked\PhD 科研工作台.exe'
+  if ($link.TargetPath -eq $stagedProgram) {
+    $program = Assert-WorkspacePath (Join-Path $release 'win-unpacked\PhD 科研工作台.exe')
+    if (-not (Test-Path -LiteralPath $program -PathType Leaf)) { throw 'Missing promoted program' }
+    $link.TargetPath = $program
+    if ($link.WorkingDirectory -eq (Split-Path $stagedProgram -Parent)) {
+      $link.WorkingDirectory = Split-Path $program -Parent
+    }
+    $link.Save()
+    if ($shell.CreateShortcut($menuLink).TargetPath -ne $program) { throw 'Unexpected Start menu target' }
+    Write-Output 'Start menu link now points to the promoted program.'
+  }
+}
 Write-Output "PROMOTED $NewVersion"
 Write-Output "OLD_ARTIFACTS $oldDirectory"

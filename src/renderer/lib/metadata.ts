@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Paper } from '../../shared/types'
 import { inferLocalMetadata } from '../../domain/metadata'
-import { openPdf } from './pdf'
+import { closePdf, openPdf } from './pdf'
 import { useLibrary } from '../stores/library'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 
@@ -22,7 +22,7 @@ export async function readPdfMetadata(pdf: PDFDocumentProxy, originalName: strin
       pageCount: pdf.numPages, pageHeight: page.getViewport({ scale: 1 }).height, originalName,
       spans: text.items.filter((item) => 'str' in item).map((item) => ({ text: item.str, x: Number(item.transform[4]), y: Number(item.transform[5]), height: Number(item.height) || Math.abs(Number(item.transform[3])) }))
     })
-  } finally { await pdf.loadingTask.destroy() }
+  } finally { await closePdf(pdf) }
 }
 async function identify(paper: Paper) {
   const input = await readPdfMetadata(await openPdf(paper.id, 'source'), paper.originalName)

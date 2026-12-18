@@ -27,7 +27,7 @@ const capture = async (name) => {
     return Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2
   }))
   const geometry = await page.evaluate(() => {
-    const selectors = ['.app-shell', '.titlebar', '.daily-encouragement', 'main', '.submission-card']
+    const selectors = ['.app-shell', '.titlebar', '.daily-encouragement', 'main', '.submission-detail']
     return selectors.flatMap((selector) => Array.from(document.querySelectorAll(selector)).map((element) => {
       const box = element.getBoundingClientRect()
       return { selector, left: box.left, right: box.right, width: box.width, scroll: element.scrollWidth, client: element.clientWidth, font: getComputedStyle(element).fontSize }
@@ -82,16 +82,14 @@ try {
   await section('论文投稿')
   const card = page.getByTestId('submission-card').filter({ hasText: inputs.title })
   const reviewedCard = page.getByTestId('submission-card').filter({ hasText: '另一篇进入审稿的研究论文' })
+  const selectManuscript = title => page.locator('.submission-record').filter({hasText:title}).click()
+  await selectManuscript(inputs.title)
   await card.waitFor()
-  const submissionPresentation = await page.evaluate(() => {
-    const journal = getComputedStyle(document.querySelector('.submission-journal'))
-    return { journalWeight: Number(journal.fontWeight), journalBackground: journal.backgroundColor }
-  })
-  assert.ok(submissionPresentation.journalWeight >= 600)
-  assert.notEqual(submissionPresentation.journalBackground, 'rgba(0, 0, 0, 0)')
+  assert.equal(await card.locator('.detail-venue > span').innerText(),inputs.journal)
   assert.equal(await card.getByTestId('submission-stage').count(), 1)
-  assert.equal(await reviewedCard.getByTestId('submission-stage').count(), 2)
   assert.match(await card.getByTestId('submission-stage').textContent(), /Submitted to Journal.*8月28日/)
+  await selectManuscript('另一篇进入审稿的研究论文')
+  assert.equal(await reviewedCard.getByTestId('submission-stage').count(), 2)
   assert.match(await reviewedCard.getByTestId('submission-stage').last().textContent(), /With editor.*9月8日/)
   assert.equal(await page.getByRole('navigation', { name: '当前投稿状态筛选' }).getByRole('button', { name: /With editor/ }).count(), 1)
   assert.equal(await page.getByTestId('stat-阶段记录').count(), 1)
@@ -111,6 +109,7 @@ try {
     }
   }
   await section('论文投稿')
+  await selectManuscript(inputs.title)
   await card.getByRole('button', { name: /^更新投稿/ }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name: '保存投稿记录', exact: true }).scrollIntoViewIfNeeded()

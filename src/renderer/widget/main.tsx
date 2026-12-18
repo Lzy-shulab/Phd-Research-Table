@@ -1,10 +1,19 @@
-import React, { Suspense } from 'react'
+import React from 'react'
 import ReactDOM from 'react-dom/client'
-import './widget.css'
-import './desktop.css'
-import '@fontsource-variable/manrope'
-import './redesign.css'
-import './theme.css'
-import './desktop-motion.css'
+import './desktop-surface.css'
+import '../../interface/control-light'
+import '../../interface/garden.css'
+import './glass.css'
 import { Panel } from './WidgetRouter'
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><Suspense fallback={<div className="desktop-panel desktop-loading" role="status" aria-label="加载面板"><span className="desktop-spinner"/></div>}><Panel /></Suspense></React.StrictMode>)
+import { motionReady } from '../lib/motion-preference'
+import { CompanionChat } from '../../interface/use-companion-chat'
+
+void motionReady.then(() => {
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <CompanionChat.Provider value={() => { void window.workbench.openWorkbench('codex') }}>
+        <Panel />
+      </CompanionChat.Provider>
+    </React.StrictMode>
+  )
+})

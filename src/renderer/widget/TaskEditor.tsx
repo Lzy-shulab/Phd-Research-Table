@@ -5,7 +5,7 @@ import { priorityLabels } from '../../shared/labels'
 import { readTaskReminder, taskReminderMinutes } from '../../domain/desktop-tasks'
 import { DesktopDisclosure } from './DesktopDisclosure'
 import { WidgetDateField, WidgetTimeField } from './fields'
-import { WidgetSheet } from './panels'
+import { WidgetSheet } from './WidgetSheet'
 
 const editableFields = (task: Task) => {
   const { title, projectId, scheduledDate, startTime, endTime, reminderMinutes, dueDate, description,
@@ -35,7 +35,7 @@ export function TaskEditor(props: Props) {
     setChecklistText('')
   }
 
-  return <WidgetSheet page="task-capture" title={task ? '编辑任务' : '确认任务日程'} backLabel="返回任务总览" close={close} back={close}>
+  return <WidgetSheet locked={saving} page="task-capture" title={task ? '编辑任务' : '确认任务日程'} backLabel="返回任务总览" close={close} back={close}>
     <form className="widget-form widget-task-review" onSubmit={event => {
       event.preventDefault()
       if (saving) return

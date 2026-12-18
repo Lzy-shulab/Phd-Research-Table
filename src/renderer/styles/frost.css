@@ -1,0 +1,396 @@
+/* One upper-left light source. The outside edge catches more light than the
+   paper beneath it. Text, charts and PDF pages never receive a blur filter. */
+:root {
+  --lens-edge:
+    inset 0 1px 0 light-dark(#fffffffc,#f0f6ff52),
+    inset 1px 0 0 light-dark(#ffffffc9,#dbeaff20),
+    inset -1px 0 0 light-dark(#ffffff7d,#e7f2ff12),
+    inset 0 -1px 0 light-dark(#24463813,#070e1f6b),
+    0 0 0 1px light-dark(#32463c13,#00030a29);
+  --glass-bevel:
+    inset 0 1px 0 light-dark(#fffffffa,#d5e6ff4a),
+    inset 1px 0 0 light-dark(#ffffff7d,#d6edff11),
+    inset 0 -1px 0 light-dark(#26453f18,#060d1a4d),
+    0 1px 2px light-dark(#23372f10,#00071331),
+    0 4px 10px -5px light-dark(#1d413530,#00061580);
+  --inset-well:
+    inset 0 1px 2px light-dark(#294a420f,#0007174d),
+    inset 0 0 0 1px light-dark(#1d3e360c,#cadfff09),
+    0 1px 0 light-dark(#ffffffa6,#ffffff0e);
+  --frost-plane: linear-gradient(146deg,light-dark(#ffffff87,#c4dcff10),transparent 52%);
+  --frost-control: linear-gradient(174deg,light-dark(#ffffffca,#e8f4ff14),light-dark(#ffffff15,#698ec00a));
+  --frost-fill: light-dark(#ffffffa6,#32425a9c);
+  --frost-active: light-dark(#ffffffdb,#4b6385d6);
+  --group-fill: light-dark(#fffefbc9,#1b263bd9);
+  --group-shadow: var(--lens-edge),
+    0 2px 5px -3px light-dark(#23384a1a,#02081563),
+    0 13px 26px -14px light-dark(#243c5435,#0004108a);
+  --frost-soft: blur(18px) saturate(135%);
+  --frost-overlay: light-dark(#fcfdfae6,#202c42e6);
+  --panel-sheen:
+    radial-gradient(ellipse 71% 84% at 94% 120%,light-dark(#f4d9c023,#d98c7f0c),transparent 75%),
+    radial-gradient(ellipse 65% 100% at 4% -35%,light-dark(#fff,#8ab9fb19),transparent 73%),
+    linear-gradient(126deg,light-dark(#fff9,#c4e4ff19),transparent 50%,light-dark(#b2d7f414,#bcd4ff03));
+}
+
+/* These small labels can sit directly over the tinted desktop, including
+   when the transparency slider is all the way up. */
+.app-shell { --text-muted: light-dark(#475a58,#c0cfe5); }
+.app-shell .planner-workspace {
+  --danger: light-dark(#b92a39,#ff8b86);
+  --success: light-dark(#106b3d,#6edb99);
+}
+.submission-tools .submission-website-actions button,
+.submission-website-form-actions button[type='button'] {
+  color: color-mix(in srgb,var(--selection-ink) 68%,var(--text-primary));
+}
+
+/* The main frame diffuses the desktop once. Repeated and scrolling items
+   share its result rather than each capturing another full backdrop. */
+.workspace-stage :is(.quick-capture,.paper-card,.submission-card,.submission-stats,.codex-composer,
+    .report-panel,.paper-compact-list,.publication-book,.countdown-item,.translation-queue,
+    .appearance-card,.storage-list,.settings-action-card,.codex-cli-card,.task-inspector) {
+  background: var(--panel-sheen),var(--group-fill);
+  box-shadow: var(--group-shadow);
+}
+.workspace-stage .task-list:not(.plan-note .task-list) {
+  background: var(--panel-sheen),var(--group-fill);
+  box-shadow: var(--group-shadow);
+}
+.planner-workspace .schedule-viewport {
+  background: color-mix(in srgb,var(--surface-solid) 86%,transparent);
+  box-shadow: var(--group-shadow);
+}
+.calendar-day-heading, .calendar-corner, .calendar-anytime, .anytime-axis {
+  background: linear-gradient(171deg,light-dark(#f1f7f4,#2b3a53),var(--surface-solid));
+}
+.workspace-stage :is(.paper-card,.publication-book,.submission-card):is(:hover,:focus-within) {
+  box-shadow: var(--lens-edge), 0 5px 12px -5px light-dark(#1f403824,#00071780),
+    0 13px 26px -10px light-dark(#23554831,#00091a70);
+}
+.workspace-stage .overdue-panel {
+  background: linear-gradient(125deg, light-dark(#fff9f9d9,#452b3dc9), light-dark(#ffeaeba3,#432d408a));
+  box-shadow: var(--lens-edge),0 7px 17px -12px light-dark(#b2476350,#10071970);
+}
+.workspace-stage .task-row:is(:hover,.selected) {
+  background: color-mix(in srgb, var(--control-accent) 8%,var(--frost-fill));
+}
+.task-row .task-checkbox {
+  border-color: light-dark(#7b9693,#9eb1c9);
+  background: light-dark(#f9fcfbb8,#121c3359);
+  box-shadow: inset 0 2px 3px light-dark(#213d3611,#070c1836),0 1px 0 light-dark(#fffe,#eef4ff26);
+}
+.task-row .task-checkbox:hover { border-color: var(--accent); background-color: var(--accent-soft); }
+.task-row .task-checkbox[aria-checked='true'] {
+  border-color: transparent;
+  background: linear-gradient(158deg,light-dark(#22a996,#a4dbff),var(--accent) 78%) border-box;
+  box-shadow: inset 0 1px 0 #ffffff5e,0 2px 4px -1px light-dark(#04504c46,#0c58c353);
+}
+.task-meta .project-dot,.day-leaf-sheet .project-dot {
+  background-image: linear-gradient(150deg,#ffffff61,transparent 53%,#06254324);
+  box-shadow: inset 0 0 0 1px #0d305112, 0 1px 2px #1326451a;
+}
+
+/* Inputs are recessed. Actions have a narrow top reflection and a contact
+   shadow. The status colours on deadlines and destructive actions stay intact. */
+.workspace-stage :is(.library-search,.task-search,.submission-search),
+.titlebar-search, .global-search-input, .capture-project, .capture-date,
+.workspace-stage :is(.task-status-filter,.sort-select select,.library-toolbar select,.batch-toolbar select,.codex-picker),
+.moving-segment {
+  background-color: light-dark(#475b5316,#070f2169);
+  box-shadow: var(--inset-well);
+}
+.moving-segment .segment-marker {
+  background: var(--frost-control), var(--frost-active);
+  box-shadow: var(--glass-bevel);
+}
+.workspace-stage :is(.library-search,.task-search,.submission-search):focus-within,
+.global-search-input:focus-within, .capture-project:focus-within {
+  background-color: var(--frost-fill);
+  box-shadow: var(--inset-well),0 0 0 2px color-mix(in srgb,var(--accent) 17%,transparent);
+}
+.app-shell :is(.button-default,.capture-more summary,.codex-starters button),
+.paper-card-actions button, .outputs-workspace .library-toolbar .button-ghost,
+.plan-note-header :is(.plan-note-add,.plan-note-manage), .dialog-content .button-default,
+.calendar-period .button, .calendar-view-controls > .button, .all-task-focus button[aria-pressed='false']:not(.focus-overdue),
+.submission-card-heading .button, .submission-website-actions button, .overdue-actions .button {
+  background-image: var(--frost-control);
+  box-shadow: var(--glass-bevel);
+}
+.app-shell :is(.button-default,.capture-more summary,.codex-starters button),
+.paper-card-actions button:not(.paper-action-source,.bilingual-button),
+.outputs-workspace .library-toolbar .button-ghost, .dialog-content .button-default,
+.plan-note-header :is(.plan-note-add,.plan-note-manage) { background-color: var(--frost-fill); }
+.paper-card-actions button {
+  box-shadow: inset 0 1px 0 light-dark(#fffffffa,#e2efff3d),inset 0 -1px 0 light-dark(#21423916,#0b0f1c33),
+    0 1px 2px light-dark(#20413911,#00071325),0 3px 8px -5px light-dark(#203c3421,#00061559);
+}
+.app-shell :is(.button-default,.capture-more summary,.codex-starters button):hover:not(:disabled),
+.outputs-workspace .library-toolbar .button-ghost:hover, .paper-card-actions button:hover:not(:disabled),
+.plan-note-header :is(.plan-note-add,.plan-note-manage):hover,.dialog-content .button-default:hover:not(:disabled) {
+  background: var(--frost-control),var(--frost-active);
+  color: var(--selection-ink);
+  box-shadow: var(--glass-bevel),0 4px 14px -6px light-dark(#1767594e,#0814328c);
+}
+.button-primary:not(:disabled), .capture-submit.capture-add:not(:disabled),
+.submission-website-form-actions button[type='submit']:not(:disabled),
+.paper-card-actions .paper-action-source:hover:not(:disabled) {
+  background:
+    linear-gradient(166deg,#ffffff30,transparent 43%),
+    linear-gradient(177deg,light-dark(#088981,#92d1ff),light-dark(#006661,#67b1ff) 82%,light-dark(#005551,#66a6f3));
+  box-shadow: inset 0 1px 0 #ffffff78,inset 0 0 0 1px light-dark(#00554f3a,#fff3),
+    inset 0 -2px 3px #0d24671a,0 1px 2px #0c367433,
+    0 5px 12px -5px light-dark(#006b6173,#2a75d472);
+  color: var(--on-accent);
+}
+.button-primary:hover:not(:disabled),.capture-submit.capture-add:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 #fff9,inset 0 0 0 1px light-dark(#01594b38,#f5faff55),
+    0 2px 4px #18385824,0 6px 16px -4px light-dark(#00736578,#478cff70);
+}
+.button-primary:not(:disabled) svg,.capture-submit.capture-add:not(:disabled) svg { filter: drop-shadow(0 1px 1px #13296430); }
+.button:active:not(:disabled), .paper-card-actions button:active:not(:disabled),
+.capture-more summary:active,.codex-starters button:active:not(:disabled) { box-shadow: var(--inset-well); }
+.workspace-stage :is(.quick-capture,.codex-composer):focus-within {
+  border-color: color-mix(in srgb,var(--accent) 58%,transparent);
+  outline-color: transparent;
+  box-shadow: var(--group-shadow),0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+
+/* Ground the dock in a single pane. Its moving selection is the thicker
+   piece of glass, even when the user hides all but one destination. */
+.dock-wrap .dock, .dock-wrap.dock-auto-hide .dock {
+  border-radius: var(--r-pill);
+  background: var(--frost-plane),light-dark(#f7fff946,#1c2a42ab);
+  backdrop-filter: var(--frost-soft);
+  box-shadow: var(--lens-edge),0 3px 8px -4px light-dark(#15392f46,#020811a6);
+}
+.dock-wrap :is(.dock-selection,.dock-item) { border-radius: var(--r-pill); }
+.workspace-glyph::before,.workspace-glyph,.settings-heading-icon,.settings-heading-icon::before { corner-shape: squircle; }
+.workspace-glyph svg,.settings-heading-icon svg { filter: drop-shadow(0 1px .65px #13244135); }
+.settings-heading-icon { position: relative; border-radius: 11px; }
+.settings-heading-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(146deg,#ffffff47,transparent 49%,#081a4021);
+  box-shadow: inset 0 1px 1px #ffffff99,inset 0 -1px 1px #0a17472b,0 3px 5px -2px #1428563d;
+}
+.dock-item .workspace-glyph { border-radius: 10px; }
+.dock-item:not(.selected,:hover,:focus-visible) .workspace-glyph {
+  color: light-dark(color-mix(in srgb,var(--feature-end) 78%,#152649),color-mix(in srgb,var(--feature-start) 57%,#edf4ff));
+}
+.dock-item:not(.selected,:hover,:focus-visible) .workspace-glyph::before { opacity: .13; }
+.dock-item:not(.selected,:hover,:focus-visible) .workspace-glyph svg { filter: none; }
+.dock-wrap .dock-selection {
+  background: linear-gradient(155deg,light-dark(#fff,#445e82),light-dark(#ffffffbd,#304563ed)),
+    var(--frost-active);
+  box-shadow: var(--glass-bevel),0 4px 12px -6px light-dark(#20584a36,#000617a6);
+}
+.sidebar-link .nav-selection, .section-links .section-selection,
+.sidebar .sidebar-link:is(.selected,.output-selected):not(:has(.nav-selection)),
+.folder-row.selected {
+  background: linear-gradient(121deg,light-dark(#ffffffae,#b3ddff29),transparent 80%),
+    light-dark(#acded4bd,#194a76c2);
+  box-shadow: var(--glass-bevel);
+}
+.sidebar .section-links[data-placed] .sidebar-link.selected { background: transparent; box-shadow: none; }
+[data-theme='dark'] :is(.dock-item.selected,.sidebar .sidebar-link:is(.selected,.output-selected),.sidebar .folder-row.selected) {
+  --selection-ink: #f4f9ff;
+  color: var(--selection-ink);
+}
+.sidebar .sidebar-link:not(.selected,.output-selected):hover,.sidebar .folder-row:not(.selected):hover,
+.dock-item:not(.selected):hover { background: light-dark(#ffffff61,#ffffff13); }
+.sidebar .mini-calendar {
+  background: var(--frost-plane), light-dark(#ffffff40,#16234252);
+  border-radius: var(--r-group);
+  box-shadow: var(--lens-edge),0 7px 15px -11px light-dark(#1e423537,#0007199c);
+  padding: 10px 5px 11px;
+}
+.sidebar .mini-calendar::before { content: none; }
+.sidebar .mini-calendar-heading { padding-inline: 6px 0; }
+.mini-day.is-today {
+  background-image: linear-gradient(162deg,#ffffff38,transparent 60%,#03255e1f);
+  box-shadow: inset 0 1px 0 #ffffff73,0 3px 7px -2px light-dark(#065a5157,#1559ab66);
+}
+
+/* The sheet behind a dialog stays readable while the rest of the desk
+   recedes. The original PDF viewer keeps its own opaque working surface. */
+.dialog-overlay:not(:has(+ .reader-dialog)),.book-detail-overlay {
+  background: light-dark(#1f363335,#04091b77);
+  backdrop-filter: blur(7px) saturate(92%);
+}
+.dialog-content:not(.reader-dialog),.book-detail,.catalog-slip,.day-leaf-sheet,
+.capture-more-controls,.date-picker,.codex-picker-menu,.toast {
+  background: var(--frost-plane),var(--frost-overlay);
+  box-shadow: var(--lens-edge),var(--elevation-popover);
+  backdrop-filter: var(--frost-soft);
+}
+.dialog-content:not(.reader-dialog),.book-detail {
+  box-shadow: var(--lens-edge),0 6px 18px -9px light-dark(#1c362d46,#000614bf),
+    0 38px 100px -22px light-dark(#14352f57,#000616ad);
+}
+.fan-page-control {
+  background: var(--frost-plane),var(--frost-fill);
+  backdrop-filter: var(--frost-soft);
+  box-shadow: var(--glass-bevel);
+}
+.report-goals .moving-segment { background-color: var(--segment-track); }
+.report-goals .segment-marker { background: linear-gradient(#ffffff18,transparent),var(--segment-face); }
+.reports-body .report-goals {
+  background: radial-gradient(ellipse at 8% -28%,#3770aa99,transparent 67%),
+    linear-gradient(121deg,#233d67eb,#111f3bf5 80%);
+  box-shadow: inset 0 1px 0 #d4eeff47,inset 1px 0 0 #f1fbff18,0 10px 24px -12px #0317355e;
+}
+
+/* The halo and its one-pixel reflection share the cursor centre. */
+:where(.quick-capture,.submission-card,.publication-book,.report-goals,.report-panel,
+    .codex-composer,.appearance-card,.storage-list,.countdown-item) { position: relative; }
+.surface-light {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+  user-select: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.surface-light[data-lit] { opacity: 1; }
+@starting-style { .surface-light[data-lit] { opacity: 0; } }
+.surface-light > span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  mask-image: linear-gradient(black,black),linear-gradient(black,black);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+}
+.surface-light i {
+  position: absolute;
+  width: 404px;
+  height: 404px;
+  left: -202px;
+  top: -202px;
+  background: radial-gradient(circle, light-dark(#58c9b81f,#8bc5ff1c),light-dark(#99ddcf0d,#b4a7fc08) 47%,transparent 71%);
+}
+.surface-light > span i {
+  background: radial-gradient(circle,light-dark(#45b6aac1,#c8ebffd6),light-dark(#f6bd7575,#a4b1ff86) 32%,transparent 68%);
+}
+.task-row .surface-light { opacity: .53; }
+.task-row .surface-light:not([data-lit]) { opacity: 0; }
+.report-goals .surface-light > i { background: radial-gradient(circle,#97d5ff1c, transparent 70%); }
+
+/* A reflection passes once across a new selection. The controls themselves
+   keep their place, dimensions and keyboard focus throughout the movement. */
+@media (prefers-reduced-motion: no-preference) {
+  .dock-selection,.segment-marker,.section-selection { overflow: clip; }
+  :is(.dock-selection,.segment-marker,.section-selection)[data-travel]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg,transparent 18%,light-dark(#bcf6e2ba,#b8defc54) 45%,#fff9 51%,transparent 72%);
+    animation: lens-pass .31s ease-out both;
+  }
+  :is(.dock-selection,.segment-marker,.section-selection)[data-travel='back']::after { animation-direction: reverse; }
+  @keyframes lens-pass { from { transform: translateX(-90%); } to { transform: translateX(95%); } }
+  .quick-capture:focus-within::after,.codex-composer:focus-within::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: linear-gradient(116deg,transparent 36%,light-dark(#309d8d,#609aff) 45%,light-dark(#81dfca,#6edeef) 50%,light-dark(#ffbd7b,#9c81ff) 56%,transparent 63%) 100% 0/300% 100%;
+    mask-image: linear-gradient(black,black),linear-gradient(black,black);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+    opacity: 0;
+    animation: capture-glint .68s cubic-bezier(.22,.66,.36,1);
+  }
+  @keyframes capture-glint {
+    from { background-position: 100% 0; opacity: 0; }
+    22%, 76% { opacity: 1; }
+    to { background-position: 0 0; opacity: 0; }
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --frost-soft: none;
+    --frost-plane: none;
+    --panel-sheen: none;
+    --frost-control: none;
+    --group-fill: var(--surface-solid);
+    --frost-fill: var(--surface-solid);
+    --frost-overlay: var(--surface-solid);
+  }
+  .app-shell .main-region .workspace-frame { background: var(--surface-workspace); backdrop-filter: none; }
+  .main-region .dock-wrap .dock { background: var(--surface-solid); }
+  .dialog-overlay:not(:has(+ .reader-dialog)),.book-detail-overlay { backdrop-filter: none; }
+  .desk-refractions,.surface-light,.quick-capture:focus-within::after,.codex-composer:focus-within::after { display: none; }
+}
+@media (forced-colors: active) {
+  .main-region .dock-wrap .dock-selection,.moving-segment .segment-marker,.nav-selection { outline: 2px solid Highlight; }
+  .task-row .task-checkbox { border: 1px solid ButtonText; }
+}
+/* Match the mobile date strip while keeping the timeline's original slot geometry. */
+.planner-workspace {
+  --calendar-key:linear-gradient(150deg,#5b9aff,#3278ea 46%,#1d55bb);
+  --date-surface:light-dark(#fafbfc,#192232);
+  --schedule-rim:inset 0 1px light-dark(#fffe,#e8f5ff26),inset 0 -1px light-dark(#2a41640b,#08132861);
+}
+.planner-workspace .schedule-viewport { background:var(--date-surface); }
+.schedule-board :is(.calendar-corner,.calendar-day-heading,.anytime-axis,.calendar-anytime) {
+  background:linear-gradient(166deg,light-dark(#fdfefe,#243147),var(--date-surface));
+}
+.schedule-board button.calendar-day-heading {
+  cursor:pointer;
+  isolation:isolate;
+  gap:1px;
+  padding:0;
+  font:inherit;
+  color:var(--text-primary);
+  outline-offset:-3px;
+}
+.schedule-board .calendar-day-heading::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  border-radius:15px;
+  width:min(54px,90%);
+  height:calc(100% - 9px);
+  background:linear-gradient(135deg,light-dark(#fff,#2d3a4e),light-dark(#f6f8f9,#202939));
+  box-shadow:var(--schedule-rim),0 1px 3px light-dark(#303e5315,#0007173d);
+}
+.schedule-board .calendar-day-heading > span { font-size:var(--font-caption); }
+.schedule-board .calendar-day-heading > strong { font-weight:670; height:23px; line-height:1.15; }
+.schedule-board .calendar-day-heading.is-focused-date::before {
+  background:var(--calendar-key);
+  box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 1px #07235c33,0 3px 6px -1px #104a9b59;
+}
+.schedule-board .calendar-day-heading.is-today > :is(strong,span) { color:var(--accent); background:none; box-shadow:none; }
+.schedule-board .calendar-day-heading.is-focused-date > :is(strong,span) { color:white; background:none; box-shadow:none; }
+.schedule-board .calendar-day-heading:focus-visible::before,
+.schedule-board .calendar-day-heading:hover::before { outline:1px solid var(--accent); }
+.schedule-board .schedule-day.current-day { background:color-mix(in srgb,#227aff 4.5%,var(--date-surface)); }
+.schedule-board :is(.schedule-block,.anytime-chip) {
+  background:linear-gradient(135deg,light-dark(#ffffff85,#ffffff0b),transparent 74%),
+    color-mix(in srgb,var(--project-bg) 70%,var(--date-surface));
+  box-shadow:var(--schedule-rim),0 3px 7px -3px light-dark(#21365632,#01091a80);
+}
+.schedule-board .schedule-block:not(.tiny-block) {
+  border-radius:10px;
+  border-left:3px solid var(--project-color);
+}
+.schedule-board .schedule-block:not(.tiny-block,.short-block) { padding-inline:7px 6px; }
+.schedule-board .schedule-block .block-title { color:var(--text-primary); }
+.schedule-board :is(.schedule-block,.anytime-chip):hover { box-shadow:var(--schedule-rim),0 5px 13px -4px light-dark(#233d5d55,#060e1db3); }
+.schedule-board .schedule-block.is-dragging { box-shadow:var(--shadow-floating); }
+@media (forced-colors:active) {
+  .schedule-board .calendar-day-heading.is-focused-date::before { border:2px solid Highlight; }
+}

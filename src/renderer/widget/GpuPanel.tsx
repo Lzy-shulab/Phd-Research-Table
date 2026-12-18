@@ -4,9 +4,8 @@ import { emptyGpuSnapshot, type GpuMonitorSnapshot, type GpuDevice } from '../..
 import { PanelFrame } from './PanelFrame'
 import { PanelFooter } from './PanelFooter'
 import { DesktopTabs } from './DesktopTabs'
-import { WidgetSheet } from './panels'
+import { WidgetSheet } from './WidgetSheet'
 import { unwrap } from './api'
-import './gpu.css'
 
 const stateLabels = { idle: '空闲', busy: '使用中', unknown: '未知' }
 const gib = (mb: number | null) => mb === null ? '—' : (mb / 1024).toFixed(1)
@@ -15,8 +14,8 @@ function Device({ gpu, edit, disabled, children }: { gpu: GpuDevice; edit: () =>
   const memory = gpu.memoryUsedMb !== null && gpu.memoryTotalMb ? Math.min(100, gpu.memoryUsedMb / gpu.memoryTotalMb * 100) : null
   return <article className={`gpu-device state-${gpu.state}`} data-device-id={gpu.id}>
     <header><strong>GPU {gpu.index}</strong><span title={gpu.name}>{gpu.name.replace(/^NVIDIA\s+/, '')}</span><b className={`gpu-state ${gpu.state}`}>{stateLabels[gpu.state]}</b></header>
-    <div className="gpu-metrics"><div><span>利用率<strong>{gpu.utilization === null ? '—' : Math.round(gpu.utilization) + '%'}</strong></span><div className="gpu-meter" role="meter" aria-label={`GPU ${gpu.index} 利用率`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={gpu.utilization ?? undefined}><i style={{ width: `${gpu.utilization ?? 0}%` }}/></div></div>
-      <div><span>显存<strong>{gib(gpu.memoryUsedMb)} / {gib(gpu.memoryTotalMb)} GiB</strong></span><div className="gpu-meter memory" role="meter" aria-label={`GPU ${gpu.index} 显存使用率`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={memory ?? undefined}><i style={{ width: `${memory ?? 0}%` }}/></div></div></div>
+    <div className="gpu-metrics"><div><span>利用率<strong>{gpu.utilization === null ? '—' : Math.round(gpu.utilization) + '%'}</strong></span><div className="gpu-meter" role="meter" aria-label={`GPU ${gpu.index} 利用率`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={gpu.utilization ?? undefined}><i style={{ transform: `scaleX(${(gpu.utilization ?? 0) / 100})` }}/></div></div>
+      <div><span>显存<strong>{gib(gpu.memoryUsedMb)} / {gib(gpu.memoryTotalMb)} GiB</strong></span><div className="gpu-meter memory" role="meter" aria-label={`GPU ${gpu.index} 显存使用率`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={memory ?? undefined}><i style={{ transform: `scaleX(${(memory ?? 0) / 100})` }}/></div></div></div>
     <div className="gpu-owners"><button className="gpu-owner-edit" disabled={disabled} aria-label={`设置 GPU ${gpu.index} 使用人`} aria-expanded={Boolean(children)} onClick={edit}><UserCircle size={20}/><span>{gpu.owners.join('、') || '设置使用人'}</span><PencilSimple size={18}/></button>{gpu.workloads > 0 && <span>{gpu.workloads} 个进程</span>}</div>
     {children}
   </article>
@@ -122,7 +121,7 @@ export function GpuPanel() {
           </article>)}{!tunnels.length && <div className="gpu-empty"><Globe size={48} weight="duotone"/><span>暂无隧道地址</span></div>}</div>
         </>}
   </PanelFrame>
-  {loginOpen && <WidgetSheet page="gpu-login" title="GPU 自动登录" backLabel="返回 GPU 监控" close={closeLogin} back={closeLogin}>
+  {loginOpen && <WidgetSheet locked={loginBusy} page="gpu-login" title="GPU 自动登录" backLabel="返回 GPU 监控" close={closeLogin} back={closeLogin}>
     <form className="widget-form widget-task-review" onSubmit={event => { event.preventDefault(); void rememberLogin(event.currentTarget) }}>
       <label>团队账号<input name="username" autoComplete="username" required maxLength={40} disabled={loginBusy}/></label>
       <label>密码<input name="password" autoComplete="current-password" type="password" required maxLength={512} disabled={loginBusy}/></label>

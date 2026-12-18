@@ -1,7 +1,7 @@
 import type { GpuMonitorSnapshot } from '../shared/gpu'
 
 export const cpolarSshHost = 'YunBensheng'
-export const cpolarSshInterval = 5 * 60 * 60 * 1000
+export const cpolarSshInterval = 60 * 60 * 1000
 
 export function cpolarSshEndpoint(source: GpuMonitorSnapshot['cpolar']) {
   if (source.error) throw new Error(source.error)

@@ -1,7 +1,8 @@
-export const widgetThemes = ['graphite', 'ocean', 'forest', 'dusk'] as const
+export const widgetThemes = ['graphite', 'ocean', 'forest', 'dusk', 'midnight'] as const
+export const widgetBackgrounds = ['graphite', 'midnight'] as const
 export type WidgetTheme = typeof widgetThemes[number]
 export const widgetThemeLabels: Record<WidgetTheme, string> = {
-  graphite: '石墨灰', ocean: '海雾蓝', forest: '松林绿', dusk: '暮紫'
+  graphite: '日光白', midnight: '极夜黑', ocean: '海雾蓝', forest: '鼠尾草绿', dusk: '淡丁香'
 }
 export const widgetMaterials = ['acrylic', 'rounded'] as const
 export type WidgetMaterial = typeof widgetMaterials[number]
@@ -68,10 +69,10 @@ export interface WidgetWeatherSnapshot {
   stale: boolean
   error: string | null
 }
-export const widgetDimensions = { width: 480, height: 720, focusHeight: 320, margin: 0 } as const
+export const widgetDimensions = { width: 500, height: 800, focusHeight: 320, margin: 0 } as const
 export const desktopRailWidth = 512
-export const desktopRailTabWidth = 60
-export const desktopRailHeight = 536
+export const desktopRailTabWidth = 54
+export const desktopRailHeight = 736
 export interface DesktopReadingStatus {
   queueError?: string
   queued: number

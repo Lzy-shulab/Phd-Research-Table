@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -21,9 +22,13 @@ const pageWith = async text => {
 const pass = text => { checks.push(text); console.log('PASS', text) }
 try {
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button', { name: 'GPU 监控', exact: true }).click()
+  if (!profile) await app.evaluate(({ session }, root) => {
+    session.fromPath(root, { cache: false }).protocol.handle('https', () => Response.json({ error: 'Sign in' }, { status: 401 }))
+    process.env.WORKBENCH_DISABLE_GPU_AUTO = '0'
+  }, join(env.WORKBENCH_DATA_DIR, 'gpu-monitor-session'))
+  await openShortcut(rail, 'GPU 监控')
   const panel = await pageWith('widget.html')
-  const snapshot = unwrap(await panel.evaluate(() => window.workbench.gpuMonitor()))
+  const snapshot = unwrap(await panel.evaluate(force => window.workbench.gpuMonitor(force), !profile))
   if (profile) {
     assert.equal(snapshot.auth, 'ready', JSON.stringify({ error: snapshot.error, cpolar: snapshot.cpolar.error }))
     assert.ok(snapshot.total > 0)
@@ -54,15 +59,16 @@ try {
     await panel.getByRole('button', { name: '登录 GPU 看板', exact: true }).waitFor()
     pass('fresh profiles display the real login entry instead of invented GPU counts')
   }
-  await rail.getByRole('button', { name: '打卡记录', exact: true }).click()
+  await openShortcut(rail, '打卡记录')
   await panel.getByRole('button', { name: '填写打卡起止时间' }).waitFor()
   await panel.waitForTimeout(350)
   const controls = await panel.evaluate(() => {
     const box = document.querySelector('.desktop-panel').getBoundingClientRect()
     const buttons = [...document.querySelectorAll('.desktop-checkin-actions button')].map(b => ({ text: b.textContent, height: b.getBoundingClientRect().height, width: b.getBoundingClientRect().width, font: getComputedStyle(b).fontSize }))
-    return { buttons, focusBottom: document.querySelector('.desktop-focus-start').getBoundingClientRect().bottom, bottom: box.bottom, overflow: document.documentElement.scrollWidth > innerWidth }
+    return { buttons, focusBottom: document.querySelector('[aria-label="心流模式"]').getBoundingClientRect().bottom, bottom: box.bottom, overflow: document.documentElement.scrollWidth > innerWidth }
   })
-  assert.ok(controls.buttons.every(button => button.height >= 55 && parseFloat(button.font) >= 16))
+  assert.equal(controls.buttons.length, 3)
+  assert.ok(controls.buttons.every(button => button.height >= 36 && parseFloat(button.font) >= 14))
   assert.ok(Math.max(...controls.buttons.map(b => b.width)) - Math.min(...controls.buttons.map(b => b.width)) < 1)
   assert.ok(controls.focusBottom <= controls.bottom + 1, JSON.stringify(controls))
   assert.equal(controls.overflow, false)

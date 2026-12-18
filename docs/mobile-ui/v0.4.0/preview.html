@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="day">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>科研便签 0.4.0 · 手机界面预览</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --base: #f1f5f3;
+        --ink: #152730;
+        --muted: #4c626a;
+        --accent: #016e69;
+        --tint: #cce9ec;
+        --glow: #f5e5d9;
+        --switch: #18313b10;
+        --surface: #fffffff0;
+        --shadow: #1634401f;
+      }
+      [data-mode="night"] {
+        color-scheme: dark;
+        --base: #0d1420;
+        --ink: #edf4ff;
+        --muted: #a5b8d0;
+        --accent: #8fcaff;
+        --tint: #203c5a;
+        --glow: #31242b;
+        --switch: #03091082;
+        --surface: #23324a;
+        --shadow: #01071373;
+      }
+      * { box-sizing: border-box }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse 55% 70% at 10% 0%,var(--tint),transparent),
+          radial-gradient(ellipse 55% 65% at 95% 3%,var(--glow),transparent),
+          var(--base);
+        color: var(--ink);
+        font: 15px/1.6 "PingFang SC","Microsoft YaHei UI",sans-serif;
+      }
+      main { width: min(1470px,94%); margin: auto; padding: clamp(24px,5vh,56px) 0 }
+      header, footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px }
+      header { margin-bottom: 24px }
+      h1, p, figure { margin: 0 }
+      h1 { display: flex; gap: 12px; align-items: baseline; font-size: 28px; line-height: 1.3; margin-bottom: 4px }
+      small { color: var(--accent); font-size: 16px; font-weight: 600 }
+      p,footer { color: var(--muted); font-size: 14px }
+      button { border: none; color: inherit; font: inherit; padding: 0; cursor: pointer; background: transparent }
+      button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+      nav { background: var(--switch); border-radius: 16px; padding: 4px; display: flex }
+      nav button { border-radius: 12px; min-height: 42px; padding: 0 22px; font-weight: 600 }
+      [aria-pressed="true"] { color: var(--accent); background: var(--surface); box-shadow: 0 2px 8px var(--shadow) }
+      section { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: clamp(14px,1.65vw,26px) }
+      .screen { display: block; width: 100%; border-radius: 9% / 4.15%; overflow: hidden; box-shadow: 0 14px 32px var(--shadow), 0 0 0 1px var(--surface); cursor: zoom-in }
+      img { display: block; width: 100%; height: auto; aspect-ratio: 393 / 852 }
+      @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+        .screen {transition: transform .2s ease-out}
+        .screen:hover {transform: translateY(-3px)}
+      }
+      footer { margin-top: 24px }
+      dialog { border: 0; padding: 0; border-radius: 22px; background: var(--base); width: min(393px,94vw,43dvh); max-height: 96dvh }
+      dialog::backdrop { background: #051018ab; backdrop-filter: blur(6px) }
+      dialog button { display: block; width: 100%; cursor: zoom-out }
+      @media (max-width: 1160px) {
+        main { max-width: 1060px }
+        section { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: 28px }
+      }
+      @media (max-width: 820px) {
+        main { max-width: 830px }
+        section { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 28px }
+      }
+      @media (max-width: 560px) {
+        main { max-width: 393px }
+        section { grid-template-columns: minmax(0,1fr) }
+        header { align-items: start }
+        nav { width: 100% }
+        nav button { flex: 1 }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>科研便签 <small>0.4.0</small></h1>
+          <p>投稿进度、资源监控与科研津贴 · 演示数据</p>
+        </div>
+        <nav aria-label="外观">
+          <button type="button" data-appearance="day" aria-pressed="true">日间</button>
+          <button type="button" data-appearance="night" aria-pressed="false">夜间</button>
+        </nav>
+      </header>
+      <section aria-label="界面截图">
+        <figure>
+          <button class="screen" aria-label="放大投稿列表"><img src="day/submissions.png" alt="按进行中和已结束查看投稿、最新状态及返修截止日"></button>
+        </figure>
+        <figure>
+          <button class="screen" aria-label="放大投稿进度"><img src="day/timeline.png" alt="展开后逐条查看和修改进度的竖向时间线"></button>
+        </figure>
+        <figure>
+          <button class="screen" aria-label="放大GPU 看板"><img src="day/gpu.png" alt="GPU 空闲情况、利用率和显存"></button>
+        </figure>
+        <figure>
+          <button class="screen" aria-label="放大Codex 额度"><img src="day/codex.png" alt="Codex 剩余额度、重置时间及次数"></button>
+        </figure>
+        <figure>
+          <button class="screen" aria-label="放大科研津贴"><img src="day/stipends.png" alt="年度合计、笔数及各月到账明细"></button>
+        </figure>
+      </section>
+      <footer><span>点击图片可放大查看，再次点击收起。</span><span>手机端仅在点击「更新」后同步。</span></footer>
+    </main>
+    <dialog aria-label="界面大图"><button type="button" aria-label="收起大图"><img alt=""></button></dialog>
+    <script>
+      const dialog = document.querySelector('dialog')
+      const picture = dialog.querySelector('img')
+      const switches = document.querySelectorAll('[data-appearance]')
+      const screens = document.querySelectorAll('.screen')
+      for (const item of switches) {
+        item.onclick = () => {
+          const mode = item.dataset.appearance
+          document.documentElement.dataset.mode = mode
+          for (const toggle of switches) toggle.setAttribute('aria-pressed', String(toggle === item))
+          for (const img of document.querySelectorAll('.screen img')) {
+            img.src = mode + '/' + img.getAttribute('src').split('/').pop()
+          }
+        }
+      }
+      for (const screen of screens) {
+        screen.onclick = () => {
+          const img = screen.querySelector('img')
+          picture.src = img.src
+          picture.alt = img.alt
+          dialog.showModal()
+        }
+      }
+      dialog.onclick = () => dialog.close()
+    </script>
+  </body>
+</html>

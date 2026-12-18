@@ -69,9 +69,9 @@
   position: absolute;
   bottom: 3px;
   left: calc(50% - 9px);
-  width: 18px;
-  height: 2px;
-  border-radius: 2px;
+  width: auto;
+  height: auto;
+  border-radius: inherit;
   background: var(--accent);
 }
 :root[data-dock='auto-hide'] .main-region > .dock-wrap.dock-auto-hide {

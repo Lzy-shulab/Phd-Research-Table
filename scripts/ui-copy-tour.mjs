@@ -42,7 +42,9 @@ try {
     for (const name of ['周视图', '日视图']) { await button(name).click(); await shot(name) }
     await nav('文献阅读'); await button('卡片', page.getByRole('group', { name: '文献显示方式' })).click(); await shot('library-cards')
     await button('中英摘要').click(); await page.getByText('高光谱图像重建', { exact: true }).waitFor(); await shot('bilingual-summary'); await close()
-    await button('原文').click(); await page.getByTestId('pdf-page').first().waitFor(); await shot('pdf-reader'); await close()
+    await button('查看介绍').click(); await page.locator('.intro-read').waitFor(); await shot('paper-intro')
+    await page.locator('.intro-read').click(); await page.getByTestId('pdf-page').first().waitFor(); await shot('pdf-reader'); await close()
+    await page.locator('.intro-close').click(); await page.locator('.literature-intro').waitFor({state:'detached'})
     await button('列表', page.getByRole('group', { name: '文献显示方式' })).click(); await shot('library-list')
     await nav('科研成果'); await button('抽出论文 Spectral Image Reconstruction').click(); await page.getByTestId('publication-detail').waitFor(); await shot('publication-detail')
     await button('编辑发表信息').click(); await page.getByRole('dialog').waitFor(); await shot('publication-editor'); await close()

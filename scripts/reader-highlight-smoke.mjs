@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { waitForAsync } from './test-helpers.mjs'
 
 const executablePath = process.env.WORKBENCH_TEST_EXECUTABLE
-const evidence = resolve('test-results/reader-ui-0.8.18', executablePath ? 'packaged' : 'development')
+const evidence = resolve('test-results/reader-ui', `${executablePath ? 'packaged' : 'development'}-${Date.now()}`)
 const profile = join(evidence, `profile-${Date.now()}`)
 mkdirSync(profile, { recursive: true })
 const fixture = resolve('tests/fixtures/translation-check.pdf')
@@ -56,6 +56,8 @@ const screenshot = (name) => page.screenshot({ path: join(evidence, name), anima
 
 try {
   await launch()
+  const pdfWorkers = () => page.workers().filter(worker => /pdf\.worker/i.test(worker.url()))
+  assert.equal(pdfWorkers().length, 0)
   const imported = await page.evaluate(async ({ fixture, baseUrl }) => {
     const unwrap = (result) => { if (!result.ok) throw Error(result.error.message); return result.data }
     unwrap(await window.workbench.saveAssistantSettings({ provider: 'custom', model: 'controlled-overview', baseUrl }))
@@ -69,7 +71,10 @@ try {
     if (!result.ok) throw Error(result.error.message)
   })
   await nav('文献阅读')
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByTestId('paper-card').waitFor()
+  await page.waitForFunction(() => document.querySelector('.pdf-cover img')?.naturalWidth > 0)
+  assert.equal(pdfWorkers().length, 1)
 
   await page.getByTestId('paper-card').getByRole('button', { name: '中英摘要', exact: true }).click()
   const overview = page.getByRole('dialog', { name: '中英摘要' })
@@ -153,6 +158,16 @@ try {
   pass('Four vertical categories expand and collapse; repeat locating pulses the sentence without outlines')
 
   await page.getByRole('button', { name: /返回文献库/ }).click()
+  if (process.env.WORKBENCH_CHECK_PDF_IDLE === '1') {
+    const idleDeadline = Date.now() + 38_000
+    while (Date.now() < idleDeadline && pdfWorkers().length) await new Promise(resolve => setTimeout(resolve, 500))
+    assert.equal(pdfWorkers().length, 0, 'Inactive PDF worker must be released')
+    await page.getByTestId('paper-card').getByRole('button', { name: '原文', exact: true }).click()
+    await page.locator('.pdf-highlight.highlight-method').first().waitFor()
+    assert.equal(pdfWorkers().length, 1)
+    await page.getByRole('button', { name: /返回文献库/ }).click()
+    pass('PDF worker is reused, released on idle and cold reopens preserve highlights')
+  }
   await app.close()
   await launch()
   await nav('文献阅读')
@@ -170,30 +185,35 @@ try {
 
   await page.getByRole('button', { name: /返回文献库/ }).click()
   await nav('设置')
-  await page.getByRole('button', { name: '克莱因蓝背景', exact: true }).click()
-  await page.locator('.workspace-wallpaper.wallpaper-klein').waitFor()
-  await page.getByRole('group', { name: '显示模式' }).getByRole('button', { name: '深色', exact: true }).click()
+  await page.getByRole('button', { name: '日光白背景', exact: true }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.background === 'default' && document.documentElement.dataset.theme === 'light')
   const shell = await page.evaluate(() => {
     const sidebar = document.querySelector('.sidebar').getBoundingClientRect()
     const main = document.querySelector('.main-region').getBoundingClientRect()
+    const frame = document.querySelector('.workspace-frame').getBoundingClientRect()
     const dock = document.querySelector('.dock-wrap').getBoundingClientRect()
-    const bay = getComputedStyle(document.querySelector('.dock-wrap'), '::before')
+    const nav = document.querySelector('.dock')
+    const strip = nav.getBoundingClientRect()
     return {
       viewportHeight: innerHeight, sidebarBottom: sidebar.bottom, mainBottom: main.bottom, dockBottom: dock.bottom,
-      dockInMain: document.querySelector('.dock-wrap').parentElement === document.querySelector('.main-region'), bayContent: bay.content,
-      dockRadius: parseFloat(getComputedStyle(document.querySelector('.dock')).borderRadius),
-      wallpaper: Array.from(document.querySelectorAll('.workspace-wallpaper')).map((element) => element.className).join(' ')
+      dockInMain: document.querySelector('.dock-wrap').parentElement === document.querySelector('.main-region'),
+      dockRadius: parseFloat(getComputedStyle(nav).borderRadius),
+      navHeight: strip.height, navLeft: strip.left - frame.left, navRight: frame.right - strip.right,
+      mainContentBottom: document.querySelector('.workspace-frame').getBoundingClientRect().bottom, navTop: strip.top,
+      color: getComputedStyle(document.querySelector('.dock-item.selected')).color
     }
   })
   assert.ok(Math.abs(shell.viewportHeight - shell.sidebarBottom) <= 14, JSON.stringify(shell))
   assert.ok(Math.abs(shell.viewportHeight - shell.mainBottom) <= 14, JSON.stringify(shell))
   assert.ok(Math.abs(shell.mainBottom - shell.dockBottom) <= 2, JSON.stringify(shell))
   assert.equal(shell.dockInMain, true)
-  assert.equal(shell.bayContent, 'none')
-  assert.equal(shell.dockRadius, 0)
-  assert.match(shell.wallpaper, /wallpaper-klein/)
-  await screenshot('04-klein-dock.png')
+  assert.ok(shell.dockRadius >= shell.navHeight / 2, 'The fixed glass dock keeps fully rounded ends')
+  assert.ok(shell.navLeft > 0 && Math.abs(shell.navLeft - shell.navRight) < 2)
+  assert.ok(shell.mainContentBottom <= shell.navTop)
+  await screenshot('04-daylight-dock.png')
   await page.getByRole('button', { name: '极夜黑背景', exact: true }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.background === 'midnight' && document.documentElement.dataset.theme === 'dark')
+  await page.waitForFunction(color => getComputedStyle(document.querySelector('.dock-item.selected')).color !== color, shell.color)
   await screenshot('05-midnight-background.png')
   pass('Dock stays inside the main panel and follows the selected background')
 

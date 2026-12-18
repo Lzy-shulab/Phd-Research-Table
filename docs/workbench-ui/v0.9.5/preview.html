@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文献轮播与成果插画 · PhD 科研工作台 0.9.5</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#f5f7f4;--ink:#192b2c;--dim:#475a58;--track:#deebe7;--active:#fff;--edge:#223c3321;--accent:#006f6b;--shadow:0 12px 30px -17px #142c2548;--bar:#f3f6f1eb}
+:root.night{color-scheme:dark;--paper:#101928;--ink:#f1f6ff;--dim:#b4c6dd;--track:#1f3048;--active:#364b69;--edge:#c6e0ff25;--accent:#99ccff;--shadow:0 9px 25px -10px #01081790;--bar:#101928ed}
+body{margin:0;font:15px/1.6 system-ui,'Microsoft YaHei UI',sans-serif;background:var(--paper);color:var(--ink)}
+header{position:sticky;top:0;z-index:2;border-bottom:1px solid var(--edge);background:var(--bar);backdrop-filter:blur(24px)}
+.bar,main{width:min(1430px,92%);margin:auto}
+.bar,.switch,.bar-actions,.caption,footer,.controls{display:flex;align-items:center;gap:9px}
+.bar,.caption{justify-content:space-between}
+.bar{min-height:68px}
+.bar strong{font-size:17px}
+small{font-size:13px;font-weight:500;color:var(--dim)}
+button,a{font:inherit;text-decoration:none;color:inherit;border:0;background:none;cursor:pointer;appearance:none}
+a{color:var(--accent)}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.switch{background:var(--track);padding:4px;gap:0;border-radius:16px}
+.switch button,.controls button,.controls a{padding:5px 14px;border-radius:12px;font-size:14px;font-weight:600}
+.switch button[aria-pressed=true]{color:var(--accent);background:var(--active);box-shadow:0 2px 5px #0c24321a}
+.bar-actions{gap:26px;font-size:14px}
+main{padding:35px 0 58px}
+h1,h2,p,figure{margin:0}
+h1,h2{font-size:clamp(22px,2vw,29px);line-height:1.34;letter-spacing:-.025em}
+p{color:var(--dim);margin-top:9px}
+.lead{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2.65fr);align-items:center;gap:clamp(28px,4.8vw,84px)}
+.lead h1{font-size:clamp(27px,2.45vw,38px);margin-bottom:19px}
+.lead p{font-size:16px;line-height:1.83}
+.lead a{display:inline-block;font-size:14px;margin-top:20px;font-weight:600}
+video{display:block;width:100%;max-height:62vh;aspect-ratio:1.6;border-radius:16px;box-shadow:0 0 0 1px var(--edge),var(--shadow);background:var(--track)}
+section+section{border-top:1px solid var(--edge);margin-top:36px;padding-top:28px}
+.caption{align-items:baseline;gap:15px;flex-wrap:wrap}
+.gallery{display:grid;gap:22px;margin-top:22px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.art{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(14px,1.4vw,24px)}
+figure button{display:block;border-radius:12px;width:100%;padding:0;overflow:hidden;cursor:zoom-in;box-shadow:0 0 0 1px var(--edge),var(--shadow)}
+figure button:hover{outline:2px solid var(--accent);outline-offset:2px}
+.art figure button{border-radius:4.5%/3.375%}
+img{display:block;width:100%;height:auto}
+.art img{aspect-ratio:3/4}
+figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;font-weight:600;margin-top:10px}
+.art figcaption{font-size:13px;font-weight:500}
+figcaption a{font-size:13px;font-weight:500}
+footer{justify-content:space-between;flex-wrap:wrap;margin-top:28px;padding-top:18px;border-top:1px solid var(--edge);font-size:13px;color:var(--dim)}
+dialog{border:0;padding:0;width:100%;height:100dvh;max-height:none;max-width:none;background:var(--paper);color:var(--ink)}
+dialog[open]{display:flex;flex-direction:column}
+body:has(dialog[open]){overflow:hidden}
+#view{flex:1;min-height:0;display:flex;overflow:auto;padding:18px;touch-action:pan-y pinch-zoom}
+#view img{max-width:100%;max-height:100%;width:auto;object-fit:contain;margin:auto;box-shadow:var(--shadow);cursor:zoom-in}
+#view.zoom{touch-action:auto}
+#view.zoom img{max-width:none;max-height:none;width:var(--natural);flex:none;cursor:zoom-out}
+.controls{justify-content:center;padding:8px 12px 16px;flex-wrap:wrap}
+.controls button,.controls a{background:var(--track);min-height:36px}
+.controls button:hover{color:var(--accent)}
+#name{min-width:204px;text-align:center;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){.art img{transition:transform .29s cubic-bezier(.2,.8,.22,1)}.art button:hover img{transform:scale(1.026)}}
+@media(max-width:1010px){.art{grid-template-columns:repeat(4,minmax(0,1fr))}.lead{grid-template-columns:1fr;gap:16px}.lead a{margin-top:9px}.lead h1{margin-bottom:10px}.lead p{font-size:15px}.bar-actions>a{display:none}video{max-height:none}}
+@media(max-width:700px){.gallery:not(.art){grid-template-columns:1fr}.art{grid-template-columns:repeat(2,minmax(0,1fr))}.bar strong{font-size:15px}.bar small{display:none}.bar{min-height:60px}.switch button,.controls a,.controls button{font-size:13px;padding:6px 10px}.controls{max-width:340px;align-self:center}#name{min-width:180px}.caption{gap:5px}main{padding-top:21px}section+section{margin-top:24px;padding-top:22px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><strong>PhD 科研工作台　<small>v0.9.5</small></strong><div class="bar-actions">
+<a href="#covers">成果插画</a><a href="#library">实机界面</a>
+<div class="switch" role="group" aria-label="截图外观"><button id="day" aria-pressed="true">日光白</button><button id="night" aria-pressed="false">极夜黑</button></div></div></div></header>
+<main>
+<section class="lead">
+<div><h1>从卡片到正文</h1>
+<p>横向拖动文献，松手后卡片自动居中。点中央卡片看介绍，再点阅读进入 PDF。</p>
+<p>看完回到原来的位置，翻译和中英摘要就在卡片下方。</p>
+<a href="workbench.mp4" download>保存操作录像</a></div>
+<video aria-label="日光白操作录像，展示文献轮播、阅读与成果插画" src="workbench.mp4" poster="day/literature.png" controls playsinline preload="metadata"></video>
+</section>
+<section id="covers">
+<div class="caption"><h2>七篇论文，七幅插画</h2><small>点开看大图，可在封面与插画原图之间切换</small></div>
+<div id="prints" class="gallery art"></div>
+</section>
+<section id="library">
+<div class="caption"><h2>实机界面</h2><small id="info">日光白 · 1600 × 1000</small></div>
+<div id="views" class="gallery"></div>
+</section>
+<footer><span>文献库使用演示资料。成果封面按论文主题绘制，作者姓名以首字母展示。</span>
+<a href="../v0.9.4/preview.html">上一版的全部工作区</a></footer>
+</main>
+<dialog aria-label="图片预览">
+<div id="view"><img alt=""></div>
+<div class="controls"><button id="prev" aria-label="上一张">←</button><span id="name" aria-live="polite"></span><button id="next" aria-label="下一张">→</button><button id="change"></button><a id="save" download>保存图片</a><button id="close">关闭</button></div>
+</dialog>
+<script>
+const works=[['forecast','多变量时间序列预测'],['grotto','云冈石窟病害识别'],['traffic','道路小目标检测'],['aerial','航拍林火检测'],['smoke','早期烟火检测'],['ember','轻量化林火检测'],['plume','林火与烟雾动态检测']]
+const views=[['literature','文献轮播'],['introduction','文献介绍'],['reader','文献阅读'],['library-grid','平铺对照'],['reading-list','文献列表'],['outputs','科研成果'],['outputs-grotto','石雕保护研究'],['exhibition','成果详情'],['editions','成果平铺']]
+const $=s=>document.querySelector(s),viewer=$('dialog'),frame=$('#view'),photo=$('#view img')
+let dark=false,items=works,index=0,artOnly=false,touch=0
+function path(list,i,full=false){
+  const id=list[i][0]
+  if(list===works)return full?'../../../src/renderer/assets/editions/'+id+'.webp':'covers/'+id+'.png'
+  return (dark?'night/':'day/')+id+'.png'
+}
+function gallery(host,list){
+  $(host).replaceChildren(...list.map(([id,label],i)=>{
+    const figure=document.createElement('figure')
+    const button=document.createElement('button')
+    const img=new Image()
+    img.alt=label
+    img.src=path(list,i)
+    if(list===views){img.width=1600;img.height=1000}
+    button.append(img)
+    button.onclick=()=>{items=list;index=i;artOnly=false;update();viewer.showModal()}
+    const caption=document.createElement('figcaption')
+    caption.textContent=label
+    if(list===views){
+      const a=document.createElement('a')
+      a.textContent='保存原图';a.href=img.src;a.download=label+'.png';caption.append(a)
+    }
+    figure.append(button,caption)
+    return figure
+  }))
+}
+function theme(on){
+  dark=on;document.documentElement.classList.toggle('night',on)
+  $('#day').setAttribute('aria-pressed',String(!on));$('#night').setAttribute('aria-pressed',String(on))
+  $('#info').textContent=(dark?'极夜黑':'日光白')+' · 1600 × 1000'
+  gallery('#views',views)
+  if(viewer.open)update()
+}
+function update(){
+  const [id,label]=items[index]
+  frame.classList.remove('zoom')
+  photo.src=path(items,index,artOnly);photo.alt=label
+  photo.style.setProperty('--natural',items===views?'1600px':'1086px')
+  $('#save').href=photo.src;$('#save').download=label+(artOnly?'.webp':'.png')
+  $('#name').textContent=(index+1)+' / '+items.length+'　'+label
+  $('#change').textContent=items===works?(artOnly?'查看封面':'插画原图'):(dark?'日光白':'极夜黑')
+}
+function step(by){index=(index+by+items.length)%items.length;update()}
+$('#day').onclick=()=>theme(false);$('#night').onclick=()=>theme(true)
+$('#change').onclick=()=>{if(items===works){artOnly=!artOnly;update()}else theme(!dark)}
+$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#close').onclick=()=>viewer.close()
+photo.onclick=()=>frame.classList.toggle('zoom')
+viewer.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)&&!frame.classList.contains('zoom')){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}}
+frame.ontouchstart=e=>{touch=e.touches[0].clientX}
+frame.ontouchend=e=>{if(!frame.classList.contains('zoom')&&Math.abs(e.changedTouches[0].clientX-touch)>65)step(e.changedTouches[0].clientX<touch?-1:1)}
+gallery('#prints',works);theme(false)
+</script>
+</body></html>

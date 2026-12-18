@@ -1,0 +1,30 @@
+/* The same item keeps its colour across the desktop, the page switcher
+   and settings. Use neutral ink on navigation that isn't in use. */
+:root { --feature-start: light-dark(#26b4a5,#2585ff); --feature-end: light-dark(#006c67,#0d57d4); }
+:is([data-desktop-page='tasks'], [data-shortcut='tasks']) { --feature-start: #14bc97; --feature-end: #00876f; }
+:is([data-desktop-page='submissions'], [data-shortcut='submissions'], .glyph-submissions) { --feature-start: #ff9038; --feature-end: #ed5118; }
+:is([data-desktop-page='reading'], [data-shortcut='reading'], .glyph-literature) { --feature-start: #9470ff; --feature-end: #6242dc; }
+:is([data-desktop-page='gpu'], [data-shortcut='gpu']) { --feature-start: #658db8; --feature-end: #2d507a; }
+:is([data-desktop-page='codex'], [data-shortcut='codex']) { --feature-start: #10b8d4; --feature-end: #0377b9; }
+.glyph-outputs { --feature-start: #ffb123; --feature-end: #d87500; }
+.glyph-reports { --feature-start: #12b995; --feature-end: #038173; }
+.glyph-codex { --feature-start: #5a94ff; --feature-end: #5b49d2; }
+.glyph-settings { --feature-start: #8695aa; --feature-end: #4c596f; }
+.desktop-feature-icon, .desktop-more-symbol, .dial-option .rail-symbol,
+.widget-choice-icon, .workspace-glyph::before {
+  color: #fff;
+  background:
+    linear-gradient(148deg,#ffffff42,transparent 42%,#081b480c 73%,#ffffff26),
+    radial-gradient(ellipse 84% 42% at 34% 0%,#ffffff47,transparent),
+    linear-gradient(157deg,var(--feature-start) 12%,var(--feature-end) 89%);
+  box-shadow: inset 0 1px .5px #ffffffab,inset 1px 0 1px #ffffff3b,
+    inset 0 -1.8px 2px #0d153329,inset 0 0 0 1px #dfecff1a,
+    0 1px 1.5px #14284924,0 4px 8px -3px color-mix(in srgb, var(--feature-end) 46%, transparent);
+}
+@media (forced-colors: active) {
+  .desktop-feature-icon, .desktop-more-symbol, .widget-choice-icon, .workspace-glyph::before {
+    background: ButtonFace;
+    color: ButtonText;
+    box-shadow: none;
+  }
+}

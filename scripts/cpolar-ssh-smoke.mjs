@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
@@ -30,7 +31,7 @@ const waitPage = async name => {
 }
 try {
   const rail = await waitPage('rail.html')
-  await rail.getByRole('button', { name: 'GPU 监控', exact: true }).click()
+  await openShortcut(rail, 'GPU 监控')
   const panel = await waitPage('widget.html')
   await panel.waitForFunction(async () => { const r = await window.workbench.gpuMonitor(); return r.ok && r.data.sshSync.checkedAt && !r.data.sshSync.syncing })
   const snapshot = unwrap(await panel.evaluate(() => window.workbench.gpuMonitor()))

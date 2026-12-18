@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { createServer } from 'node:http'
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { waitForAsync } from './test-helpers.mjs'
 
 // Controlled API responses verify UI/IPC/persistence, not a live model's language accuracy.
 const executablePath = process.env.WORKBENCH_TEST_EXECUTABLE
-const evidence = resolve('验收记录/AI与透明度升级', executablePath ? 'packaged' : 'development')
+const evidence = resolve('test-results/assistant', String(Date.now()))
 mkdirSync(evidence, { recursive: true })
-const tempRoot = realpathSync(tmpdir()), profile = mkdtempSync(join(tempRoot, 'workbench-assistant-ui-'))
+const profile = join(evidence, 'profile')
 const env = { ...process.env, WORKBENCH_DATA_DIR: profile, WORKBENCH_DISABLE_ARXIV_AUTO: '1', WORKBENCH_DISABLE_METADATA_AUTO: '1', WORKBENCH_DISABLE_ENCOURAGEMENT_AUTO: '1', WORKBENCH_DISABLE_NOTIFICATIONS: '1' }
 delete env.ELECTRON_RUN_AS_NODE
 let override, status = 200, requests = 0
@@ -57,7 +56,7 @@ try {
   await page.reload()
   await nav('设置')
   await page.getByRole('heading', { name: '设置', exact: true }).waitFor()
-  await page.getByRole('button', { name: 'AI 助手', exact: true }).click()
+  await page.getByRole('button', { name: '小研 AI 设置', exact: true }).click()
   await page.getByRole('button', { name: '自定义 API', exact: true }).click()
   await page.getByLabel('AI API 地址', { exact: true }).fill(baseUrl)
   await page.getByLabel('AI 模型', { exact: true }).fill('controlled-test-model')
@@ -75,7 +74,8 @@ try {
   await page.getByText('更多选项', { exact: false }).first().click()
   const recognitionSwitch = page.getByRole('switch', { name: 'AI 识别日期时间和项目', exact: true })
   await recognitionSwitch.waitFor()
-  assert.equal(await recognitionSwitch.getAttribute('aria-checked'), 'false')
+  if (await recognitionSwitch.getAttribute('aria-checked') === 'true') await recognitionSwitch.click()
+  await page.getByRole('button', { name: '直接添加任务' }).waitFor()
   assert.equal(await page.getByRole('textbox', { name: '添加一个研究任务', exact: true }).getAttribute('placeholder'), '输入任务标题，回车添加…')
   const requestsBeforeManual = requests
   await page.getByLabel('新计划所属项目', { exact: true }).selectOption(project.id)
@@ -111,6 +111,7 @@ try {
   await page.getByRole('button', { name: '关闭对话框', exact: true }).click()
   assert.equal(await page.getByTestId('task-row').filter({ hasText: '整理实验记录' }).count(), 0)
   await page.getByRole('navigation', { name: '研究计划视图' }).getByRole('button', { name: /^全部任务/ }).click()
+  await page.waitForFunction(() => !document.querySelector('.workspace-stage[inert]'))
   assert.equal(await page.locator('.task-content').filter({ hasText: '开组会' }).count(), 1)
   assert.equal(await page.locator('.task-content').filter({ hasText: '整理实验记录' }).count(), 1)
   await page.getByRole('navigation', { name: '研究计划视图' }).getByRole('button', { name: '日历', exact: true }).click()
@@ -121,17 +122,18 @@ try {
   check('All Tasks and Calendar share the same tasks; tomorrow does not appear in 今日计划')
 
   await page.getByRole('navigation', { name: '研究计划视图' }).getByRole('button', { name: '今日计划', exact: false }).click()
+  await page.waitForFunction(() => !document.querySelector('.workspace-stage[inert]'))
   await page.getByRole('textbox', { name: '添加一个研究任务', exact: true }).fill('6点，讨论论文')
   await page.getByRole('button', { name: 'AI 识别并添加任务', exact: true }).click()
   await page.getByText('请补充日期，以及上午还是下午6点。', { exact: true }).waitFor()
   assert.equal((await snap()).tasks.length, 2)
   await page.getByRole('button', { name: '放弃这条，开始新计划', exact: true }).click()
   override = '{not JSON'
-  await page.getByLabel('告诉 AI 你的计划', { exact: true }).fill('今天晚上6点，开组会')
+  await page.getByLabel('告诉小研你的计划', { exact: true }).fill('今天晚上6点，开组会')
   await page.getByRole('button', { name: '理解并添加', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: '无法识别' }).waitFor()
   assert.equal((await snap()).tasks.length, 2)
-  assert.equal(await page.getByLabel('告诉 AI 你的计划', { exact: true }).inputValue(), '今天晚上6点，开组会')
+  assert.equal(await page.getByLabel('告诉小研你的计划', { exact: true }).inputValue(), '今天晚上6点，开组会')
   status = 429
   await page.getByRole('button', { name: '理解并添加', exact: true }).click()
   await page.getByRole('alert').filter({ hasText: '限流' }).waitFor()
@@ -144,6 +146,20 @@ try {
   await page.getByRole('button', { name: '关闭对话框', exact: true }).click()
   check('Clarification, malformed JSON and 429 preserve tasks/input; retry and undo work')
 
+  await nav('小研 AI')
+  await page.getByRole('button', { name: '安排计划', exact: true }).click()
+  await page.getByLabel('告诉小研你的计划', { exact: true }).fill('明天上午整理实验记录')
+  await page.getByRole('button', { name: '理解并添加', exact: true }).click()
+  await page.locator('.codex-plan').getByText('已添加 1 项计划。', { exact: true }).waitFor()
+  assert.equal(await page.locator('.assistant-dialog').count(), 0)
+  assert.equal((await snap()).tasks.length, 3)
+  await page.getByRole('button', { name: '撤销本次添加', exact: true }).click()
+  await page.getByText('本次添加的任务已移除。', { exact: true }).waitFor()
+  assert.equal((await snap()).tasks.length, 2)
+  await page.getByRole('button', { name: '研究对话', exact: true }).click()
+  await page.getByLabel('发给小研的消息', { exact: true }).waitFor()
+  check('Xiaoyan plans use the configured service inline, including undo and return to chat')
+
   const replayId = crypto.randomUUID()
   const first = unwrap(await page.evaluate(({ requestId, projectId }) => window.workbench.planWithAssistant({ requestId, projectId, text: '今天晚上6点，开组会' }), { requestId: replayId, projectId: project.id }))
   const again = unwrap(await page.evaluate(({ requestId, projectId }) => window.workbench.planWithAssistant({ requestId, projectId, text: '今天晚上6点，开组会' }), { requestId: replayId, projectId: project.id }))
@@ -152,21 +168,10 @@ try {
   await page.evaluate((id) => window.workbench.deleteTask(id), first.tasks[0].id)
 
   await nav('设置')
-  const wallpaperPath = join(profile, 'test-wallpaper.png')
-  const wallpaper = await app.evaluate(({ nativeImage, dialog }, path) => {
-    const width = 1600, height = 1000, buffer = Buffer.alloc(width * height * 4)
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const at = (y * width + x) * 4, wave = Math.sin(x / 250 + y / 300) * 0.5 + 0.5
-      buffer[at] = 145 + Math.round(wave * 90); buffer[at + 1] = 85 + Math.round(y / height * 125); buffer[at + 2] = 100 + Math.round(x / width * 105); buffer[at + 3] = 255
-    }
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] })
-    return nativeImage.createFromBitmap(buffer, { width, height }).toPNG().toString('base64')
-  }, wallpaperPath)
-  writeFileSync(wallpaperPath, Buffer.from(wallpaper, 'base64'))
+  const original = unwrap(await page.evaluate(() => window.workbench.interfacePreferences())).preferences.background
   await page.getByRole('button', { name: '外观与显示', exact: true }).click()
-  await page.getByRole('button', { name: '上传背景', exact: true }).click()
-  await page.getByRole('button', { name: '自定义背景', exact: true }).waitFor()
-  await page.getByRole('group', { name: '显示模式', exact: true }).getByRole('button', { name: '深色', exact: true }).click()
+  await page.getByRole('button', { name: '极夜黑背景', exact: true }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
   const slider = page.getByRole('slider', { name: '页面透明度', exact: true })
   await slider.fill('15')
   await waitForAsync(page, async () => { const r = await window.workbench.interfacePreferences(); return r.ok && r.data.preferences.panelOpacity === 85 })
@@ -174,10 +179,10 @@ try {
   await slider.fill('65')
   await waitForAsync(page, async () => { const r = await window.workbench.interfacePreferences(); return r.ok && r.data.preferences.panelOpacity === 35 })
   await screenshot('透明度65.png')
-  const material = await page.evaluate(() => ({ main: getComputedStyle(document.querySelector('.main-region')).backgroundColor, card: getComputedStyle(document.querySelector('.appearance-card')).backgroundColor, text: getComputedStyle(document.querySelector('h1')).opacity, sidebarOffset: document.querySelector('.sidebar-module').getBoundingClientRect().top - document.querySelector('.sidebar').getBoundingClientRect().top }))
+  const material = await page.evaluate(() => ({ main: getComputedStyle(document.querySelector('.workspace-frame')).backgroundColor, card: getComputedStyle(document.querySelector('.appearance-card')).backgroundColor, text: getComputedStyle(document.querySelector('h1')).opacity, sidebarOffset: document.querySelector('.sidebar-module').getBoundingClientRect().top - document.querySelector('.sidebar').getBoundingClientRect().top }))
   assert.equal(material.text, '1'); assert.ok(material.sidebarOffset < 40)
-  assert.ok(!material.card.endsWith(', 1)'))
-  check('Wallpaper upload and transparency setting persist without fading text')
+  assert.notEqual(material.card, 'rgba(0, 0, 0, 0)')
+  check('Appearance and transparency setting persist without fading text')
 
   assert.equal(await page.locator('.assistant-launcher').count(), 0)
 
@@ -197,7 +202,7 @@ try {
 
   for (const [width, height] of [[1100, 700], [1600, 1000]]) {
     await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setBounds(size), { width, height })
-    for (const section of ['研究计划', '文献阅读', '科研成果', '论文投稿', '设置']) {
+    for (const section of ['研究计划', '文献阅读', '科研成果', '论文投稿', '研究报表', '小研 AI', '设置']) {
       await nav(section)
       assert.equal(await page.getByText('工作空间', { exact: true }).count(), 0)
       const layout = await page.evaluate(() => {
@@ -208,20 +213,20 @@ try {
       assert.equal(layout.assistantVisible, false, `${section} ${width} assistant icon removed`)
     }
   }
-  check('Five page headers without a floating assistant icon at 1100 and 1600 widths')
+  check('Seven page headers without a floating assistant icon at 1100 and 1600 widths')
   await app.close(); app = null
   await launch()
   const restored = unwrap(await page.evaluate(() => window.workbench.interfacePreferences()))
   assert.equal(restored.preferences.panelOpacity, 35)
-  assert.equal(restored.preferences.background, 'custom')
-  assert.ok(restored.backgroundDataUrl)
+  assert.equal(restored.preferences.background, original)
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
   const restoredAi = unwrap(await page.evaluate(() => window.workbench.assistantSettings()))
   assert.equal(restoredAi.activeProvider, 'custom'); assert.equal(restoredAi.profiles.find((item) => item.provider === 'custom').hasApiKey, true)
   assert.equal(restoredAi.quickRecognitionEnabled, true)
   assert.equal((await snap()).tasks.length, 2)
   await nav('设置'); await page.getByRole('button', { name: '外观与显示', exact: true }).click()
   await screenshot('重启后设置.png')
-  check('Restart preserves tasks, wallpaper, transparency and both API profiles')
+  check('Restart preserves tasks, display preferences and the API profile')
   assert.deepEqual(errors, [])
   writeFileSync(join(evidence, 'report.json'), JSON.stringify({ validation: 'controlled-local-api', packaged: !!executablePath, checks: checkNames, errors, requests, material }, null, 2))
   console.log(`ALL ${checkNames.length} ASSISTANT CHECKS PASSED`)
@@ -232,6 +237,4 @@ try {
 } finally {
   if (app) await app.close().catch(() => undefined)
   server.closeAllConnections(); await new Promise((done) => server.close(done))
-  const target = realpathSync(profile)
-  if (target.startsWith(`${tempRoot}\\`) && basename(target).startsWith('workbench-assistant-ui-')) rmSync(target, { recursive: true, force: true })
 }

@@ -1,6 +1,8 @@
+import { motionPolicy } from '../../lib/motion-preference'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
-import { Bot, Database, FolderCog, Languages, Monitor, Moon, Palette, PanelsTopLeft, RefreshCw, Sun, ChartColumn, CircleGauge, Clock3, Wallet, MessageSquare } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Dock, Bot, Cloud, Database, FolderCog, Languages, Monitor, Moon, Palette, PanelsTopLeft, RefreshCw, Sun, ChartColumn, CircleGauge, Clock3, Wallet, MessageSquare } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import { appearanceLabels } from '../../../shared/labels'
 import { modules, plannerViews } from '../../app/modules'
@@ -8,36 +10,107 @@ import { useWorkbench } from '../../stores/workbench'
 import { useTasks } from '../../hooks/use-tasks'
 import { useClock } from '../../hooks/use-clock'
 import { dateKey } from '../../lib/dates'
-import { isOverdueTask } from '../../../domain/planner'
+import { selectTasks } from '../../../domain/planner'
 import { cn } from '../../lib/utils'
 import { MiniCalendar } from './MiniCalendar'
 import { LibrarySidebar } from '../literature/LibrarySidebar'
 import { OutputsSidebar } from '../outputs/OutputsSidebar'
 import { SubmissionsSidebar } from '../submissions/SubmissionsSidebar'
-import { WorkspaceGlyph } from '../ui/WorkspaceGlyph'
 import { settleSpring } from '../../lib/motion'
 import { useWorkbenchCodex } from '../../stores/workbench-codex'
 import { useInterface } from '../../stores/interface'
 import { CodexNewChat } from '../codex/CodexNewChat'
+import { useSlidingMarker } from '../../hooks/use-sliding-marker'
 
 const settingsLinks = [
   { id: 'appearance-settings', label: '外观与显示', icon: Palette },
+  { id: 'dock-settings', label: '底部导航栏', icon: Dock },
   { id: 'desktop-widget-settings', label: '桌面便签', icon: PanelsTopLeft },
-  { id: 'assistant-settings', label: 'AI 与 Codex', icon: Bot },
+  { id: 'cloud-sync-settings', label: '手机同步', icon: Cloud },
+  { id: 'assistant-settings', label: '小研 AI 设置', icon: Bot },
   { id: 'translation-settings-entry', label: '全文翻译', icon: Languages },
   { id: 'storage-settings', label: '文件与数据', icon: FolderCog },
   { id: 'update-settings', label: '软件更新', icon: RefreshCw }
 ] as const
 
+const reportLinks = [
+  { id: 'report-goals', label: '周期目标', icon: CircleGauge },
+  { id: 'report-trends', label: '研究趋势', icon: ChartColumn },
+  { id: 'report-checkins', label: '研究打卡', icon: Clock3 },
+  { id: 'report-finance', label: '津贴到账', icon: Wallet }
+] as const
+
+function SectionLinks({ reports = false }: { reports?: boolean }) {
+  const items = reports ? reportLinks : settingsLinks
+  const [current, setCurrent] = useState<string>(items[0].id)
+  const marker = useSlidingMarker(current)
+  const requested = useRef<string | null>(null)
+  useEffect(() => {
+    const fromBottom = [...items].reverse()
+    // The workspace may mount after the sidebar when a section is loaded lazily.
+    const update = (event: Event) => {
+      const scroller = event.target
+      if (!(scroller instanceof HTMLElement) || !scroller.matches(reports ? '.reports-body' : '.settings-workspace')) return
+      // Don't flash intermediate selections during a smooth scroll. At the
+      // bottom two short settings can share the same final scroll position.
+      if (requested.current && event.type !== 'scrollend') return
+      const target = requested.current && scroller.querySelector('#' + requested.current)
+      requested.current = null
+      const viewport = scroller.getBoundingClientRect()
+      const top = viewport.top + Math.min(100, scroller.clientHeight / 4)
+      if (target && target.getBoundingClientRect().top < viewport.bottom - 35 && target.getBoundingClientRect().bottom > top) return
+      const last = scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+      const active = last ? fromBottom[0] : fromBottom.find(item => {
+        const target = scroller.querySelector(`#${item.id}`)
+        return target && target.getBoundingClientRect().top <= top
+      })
+      setCurrent(active?.id ?? items[0].id)
+    }
+    document.addEventListener('scroll', update, true)
+    document.addEventListener('scrollend', update, true)
+    return () => {
+      document.removeEventListener('scroll', update, true)
+      document.removeEventListener('scrollend', update, true)
+    }
+  }, [items, reports])
+  return (
+    <nav className="section-links" aria-label={reports ? '研究报表分类' : '设置分类'}>
+      <span ref={marker} className="section-selection" aria-hidden="true" />
+      {items.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          className={cn('sidebar-link', current === id && 'selected')}
+          aria-current={current === id ? 'location' : undefined}
+          aria-controls={id}
+          onClick={() => {
+            setCurrent(id)
+            const target = document.getElementById(id)
+            if (!target) return
+            const behavior = motionPolicy.matches ? 'instant' : 'smooth'
+            const scroller = target.closest(reports ? '.reports-body' : '.settings-workspace')
+            requested.current = id
+            if (id === items[0].id && scroller) scroller.scrollTo({ top: 0, behavior })
+            else target.scrollIntoView({ block: 'start', behavior })
+          }}
+        >
+          <Icon size={17} aria-hidden="true" />
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 function AssistantSidebar() {
   const prompts = useWorkbenchCodex(useShallow(state => state.turns.map(turn => turn.prompt)))
-  return <nav className="assistant-sidebar" aria-label="研究助手对话">
+  return <nav className="assistant-sidebar" aria-label="小研 AI 对话">
     <CodexNewChat />
     {prompts.length > 0 && <div className="assistant-sidebar-turns">
       <p className="sidebar-section-label">本次对话</p>
       {prompts.map((prompt, index) => <button key={index} className="sidebar-link" title={prompt} onClick={() => {
         const id = useWorkbenchCodex.getState().turns[index]?.id
-        document.getElementById(`assistant-turn-${id}`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+        useWorkbenchCodex.setState({ mode: 'chat' })
+        requestAnimationFrame(() => document.getElementById(`assistant-turn-${id}`)?.scrollIntoView({ block: 'start', behavior: motionPolicy.matches ? 'instant' : 'smooth' }))
       }}><MessageSquare size={15} /><span>{prompt}</span></button>)}
     </div>}
   </nav>
@@ -51,29 +124,13 @@ export function Sidebar() {
   const setAppearance = useWorkbench((s) => s.setAppearance)
   const databasePath = useWorkbench((s) => s.databasePath)
   const collapsed = useInterface(state => state.preferences.sidebarCollapsed)
-  const [settingsAnchor, setSettingsAnchor] = useState<(typeof settingsLinks)[number]['id']>('appearance-settings')
   const tasks = useTasks()
-  const now = useClock()
-  const active = tasks.filter((t) => t.status !== 'completed')
+  const now = useClock('day')
   const module = modules.find((m) => m.id === section)!
-  useEffect(() => {
-    if (section !== 'settings') return
-    const root = document.querySelector('.settings-workspace')
-    const targets = settingsLinks.map(item => document.getElementById(item.id)).filter((item): item is HTMLElement => Boolean(item))
-    const observer = new IntersectionObserver(entries => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
-      if (visible?.target.id) setSettingsAnchor(visible.target.id as typeof settingsAnchor)
-    }, { root, rootMargin: '-8% 0px -72% 0px', threshold: [0, .1, 1] })
-    targets.forEach(target => observer.observe(target))
-    return () => observer.disconnect()
-  }, [section])
   return (
-    <aside className="sidebar" inert={collapsed}>
+    <aside id="workspace-sidebar" className="sidebar" aria-label={module.label} inert={collapsed}>
       {section !== 'codex' && <div className="sidebar-top">
-        <span className="sidebar-module">
-          <WorkspaceGlyph section={section} />
-          {module.label}
-        </span>
+        <span className="sidebar-module">{module.label}</span>
       </div>}
       <div className="sidebar-scroll">
         <div className="sidebar-view" key={section}>
@@ -83,12 +140,7 @@ export function Sidebar() {
               {plannerViews.map((item) => {
                 const count =
                   item.id === 'today'
-                    ? active.filter(
-                        (t) =>
-                          t.scheduledDate === dateKey(now) ||
-                          (!t.scheduledDate && t.dueDate === dateKey(now)) ||
-                          isOverdueTask(t, dateKey(now))
-                      ).length
+                    ? selectTasks(tasks, 'today', dateKey(now), null).length
                     : item.id === 'all'
                       ? tasks.length
                       : null
@@ -118,19 +170,11 @@ export function Sidebar() {
         ) : section === 'submissions' ? (
           <SubmissionsSidebar />
         ) : section === 'reports' ? (
-          <><nav aria-label="研究报表分类">{[{ id: 'report-goals', label: '周期目标', icon: CircleGauge }, { id: 'report-trends', label: '研究趋势', icon: ChartColumn }, { id: 'report-checkins', label: '研究打卡', icon: Clock3 }, { id: 'report-finance', label: '津贴到账', icon: Wallet }].map(item => <button className="sidebar-link" key={item.id} onClick={() => document.getElementById(item.id)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}><item.icon size={17} /><span>{item.label}</span></button>)}</nav></>
+          <SectionLinks key="reports" reports />
         ) : section === 'codex' ? (
           <AssistantSidebar />
         ) : (
-          <>
-            <nav aria-label="设置分类">
-              {settingsLinks.map(item => <button key={item.id} className={cn('sidebar-link', settingsAnchor === item.id && 'selected')} aria-current={settingsAnchor === item.id ? 'location' : undefined} onClick={() => {
-                setSettingsAnchor(item.id)
-                document.getElementById(item.id)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-              }}><item.icon size={17} /><span>{item.label}</span></button>)}
-            </nav>
-            
-          </>
+          <SectionLinks key="settings" />
         )}
         </div>
       </div>
@@ -142,7 +186,7 @@ export function Sidebar() {
         </div>
         <div className="appearance-row">
           <span>外观</span>
-          <div className="appearance-switch" aria-label="外观">
+          <SegmentedControl className="appearance-switch" label="外观" value={appearance}>
             {(
               [
                 { id: 'light', icon: Sun },
@@ -161,7 +205,7 @@ export function Sidebar() {
                 <item.icon size={14} />
               </button>
             ))}
-          </div>
+          </SegmentedControl>
         </div>
       </div>
     </aside>

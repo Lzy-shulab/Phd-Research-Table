@@ -1,0 +1,135 @@
+@import './rail.css' layer(shortcuts);
+@import './theme.css';
+@import './rail-dial.css';
+
+:root { font: 500 15px/21px var(--font-ui); }
+nav {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: var(--rail-peek);
+  height: calc(2 * var(--rail-peek));
+  translate: 0 -50%;
+  border-radius: 100% 0 0 100% / 50% 0 0 50%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.rail-note {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  background: none;
+}
+#workbench {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 48px;
+  height: 64px;
+  translate: 0 -50%;
+  border-radius: 22px;
+  pointer-events: auto;
+  transform-origin: right center;
+  transition: transform var(--motion-panel) var(--motion-ease);
+}
+[data-dial-open] #workbench {
+  transform: scale(var(--dial-scale));
+}
+#workbench .rail-copy {
+  position: absolute;
+  bottom: 1px;
+  width: 100%;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--dial-muted);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 85ms ease-out;
+}
+[data-dial-open] #workbench .rail-launch-symbol { translate: 0 -10px; }
+.rail-launch-symbol {
+  position: relative;
+  translate: 3px 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--selection-ink);
+  background: light-dark(#fff,#383b45);
+  box-shadow: inset 0 1px 1px #ffffff48, inset 0 0 0 1px light-dark(#10172f0c,#ffffff16),0 2px 5px light-dark(#080f291a,#0005);
+  transition: transform 225ms var(--motion-ease), translate 225ms var(--motion-ease), background-color 175ms;
+}
+.rail-launch-symbol .light-orb { width: 32px; height: 32px; }
+#workbench:hover .rail-launch-symbol { background-color: var(--accent-soft); }
+#workbench:hover .rail-copy { color: var(--selection-ink); }
+#workbench:active .rail-launch-symbol { transform: scale(.9); }
+#workbench[aria-pressed='true'] .rail-launch-symbol { color: var(--accent); }
+#workbench:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -2px; }
+.mini-reading {
+  position: absolute;
+  top: calc(50% + 9px);
+  right: 2px;
+  pointer-events: none;
+  width: 38px;
+  text-align: center;
+  color: var(--selection-ink);
+  font: 600 12px/1.3 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 100ms 95ms;
+}
+:root:not([data-dial-open]) nav:has(.mini-reading:not([hidden])) .rail-launch-symbol { transform: translateY(-10px) scale(.85); }
+[data-dial-open] .mini-reading { opacity: 0; transition: opacity 70ms; }
+[data-dial-open] #workbench .rail-copy { opacity: 1; transition: opacity 155ms 85ms; }
+:root:not([data-dial-open]) nav.accept-pdf .rail-launch-symbol { background: var(--positive); color: var(--surface-solid); }
+.rail-bulletins {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--rail-peek) + 8px);
+  translate: 0 -50%;
+  max-height: calc(100% - 28px);
+  display: grid;
+  justify-items: end;
+  gap: 9px;
+  z-index: 4;
+  pointer-events: none;
+}
+[data-dial-open] .rail-bulletins { visibility: hidden; }
+.rail-water,.rail-notice {
+  position: relative;
+  inset: auto;
+  width: 242px;
+  z-index: 10;
+  background: var(--surface-solid);
+  border-radius: 15px;
+  border: 1px solid var(--separator);
+  color: var(--ink);
+  box-shadow: var(--elevation-control);
+  backdrop-filter: none;
+}
+.rail-water button,.rail-notice button {
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 13px/19px var(--font-ui);
+}
+.rail-water button:hover:not(:disabled),.rail-notice button:hover:not(:disabled) { background: var(--accent-hover); }
+.rail-water-copy strong,.rail-notice-copy strong { font: 600 14px/20px var(--font-ui); }
+.rail-water-copy span,.rail-notice-copy span { color: var(--muted); }
+.rail-water :is(.rail-water-cup,.rail-water-glass) { color: var(--blue); }
+.rail-water-check,.rail-notice-check { color: var(--positive); }
+.rail-note:focus-visible { outline: 2px solid var(--focus-color); outline-offset: -3px; }
+[role='alert']:not(:empty) { background: var(--surface-solid); color: var(--danger); border-radius: 13px; box-shadow: var(--elevation-panel); }
+@media (prefers-reduced-motion: reduce) {
+  .rail-note,.rail-symbol,.rail-copy,.rail-launch-symbol,.rail-launch-symbol svg,#workbench .rail-copy,[data-dial-open] #workbench .rail-copy,
+  .mini-reading,[data-dial-open] .mini-reading { animation: none; transition: none; }
+}

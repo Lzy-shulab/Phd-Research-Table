@@ -41,7 +41,7 @@ try {
   assert.equal(initialHealth.data.installed, false)
   assert.equal(initialHealth.data.serverDirectory, '')
   await page.getByRole('button', { name: '完成', exact: true }).click()
-  await page.getByTestId('paper-card').getByRole('button', { name: '翻译', exact: true }).click()
+  await page.getByTestId('paper-card').getByRole('button', { name: '全文翻译', exact: true }).click()
   await page.getByRole('heading', { name: '文献翻译设置', exact: true }).waitFor()
   const afterClick = await page.evaluate(() => window.workbench.librarySnapshot())
   assert.equal(afterClick.ok, true)

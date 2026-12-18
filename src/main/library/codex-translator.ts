@@ -33,7 +33,7 @@ export async function codexTranslationStatus(): Promise<CodexTranslationStatus> 
     execFile(executable, ['login', 'status'], { windowsHide: true, timeout: 10000, maxBuffer: 65536, encoding: 'utf8' }, error => {
       const installed = error?.code !== 'ENOENT'
       resolve({ executable, models, installed, loggedIn: !error,
-        message: !installed ? '未找到本地 Codex CLI，请安装后重新检查。' : error ? 'Codex CLI 尚未登录或配置不可用，请在终端运行 codex login 后重新检查。' : '本地 Codex CLI 已登录，可使用当前账号翻译。' })
+        message: !installed ? '未找到本地 Codex CLI，请安装后重新检查。' : error ? 'Codex CLI 尚未登录或配置不可用，请在终端运行 codex login 后重新检查。' : '本机 Codex CLI 已登录，可用于小研对话和翻译。' })
     })
   })
 }

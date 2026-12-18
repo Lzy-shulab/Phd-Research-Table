@@ -65,7 +65,6 @@
   .report-ring { width: 52px; height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --motion-control: 80ms; --motion-panel: 100ms; }
   .dialog-content[data-state='open'] { animation-name: workspace-overlay-in; }
   .dialog-content[data-state='closed'] { animation-name: workspace-overlay-out; }
   .countdown-toolbar svg { transition: none; }

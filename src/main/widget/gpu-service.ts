@@ -1,4 +1,4 @@
-import { emptyGpuSnapshot, gpuMonitorOrigin, type GpuMonitorSnapshot } from '../../shared/gpu'
+import { emptyGpuSnapshot, gpuMonitorInterval, gpuMonitorOrigin, type GpuMonitorSnapshot } from '../../shared/gpu'
 import { parseCpolar, parseGpuStatus, parseLiveGpuStatus } from '../../domain/gpu'
 import { DomainError } from '../../domain/errors'
 import { z } from 'zod'
@@ -100,7 +100,7 @@ export class GpuMonitorService {
     if (this.ownerPending) return this.ownerPending
     if (this.refreshPending) return this.refreshPending
     if (this.pending) return this.pending
-    if (this.data.updatedAt && Date.now() - Date.parse(this.data.updatedAt) < 60_000) return this.data
+    if (this.data.updatedAt && Date.now() - Date.parse(this.data.updatedAt) < gpuMonitorInterval) return this.data
     return this.poll(false)
   }
   async reconnect(): Promise<GpuMonitorSnapshot> {
@@ -120,7 +120,7 @@ export class GpuMonitorService {
               error: loginRequired ? null : force ? error instanceof Error ? error.message : '实时采集失败，请重试。'
                 : this.data.updatedAt ? '暂未更新，显示上次快照' : '暂时无法连接看板' }
           }),
-        (force || this.data.cpolar.updatedAt && Date.now() - Date.parse(this.data.cpolar.updatedAt) < 300_000 ? Promise.resolve() :
+        (force || this.data.cpolar.updatedAt && Date.now() - Date.parse(this.data.cpolar.updatedAt) < gpuMonitorInterval ? Promise.resolve() :
           this.readCpolar()
             .catch(error => {
               loginRequired ||= error instanceof Error && error.message === 'LOGIN_REQUIRED'
@@ -137,7 +137,7 @@ export class GpuMonitorService {
   }
   private schedule() {
     clearTimeout(this.timer)
-    if (!this.stopped && this.data.auth !== 'required') { this.timer = setTimeout(() => { void this.read().catch(() => {}) }, 60_000); this.timer.unref() }
+    if (!this.stopped && this.data.auth !== 'required') { this.timer = setTimeout(() => { void this.read().catch(() => {}) }, gpuMonitorInterval); this.timer.unref() }
   }
   stop() { this.stopped = true; clearTimeout(this.timer) }
 }

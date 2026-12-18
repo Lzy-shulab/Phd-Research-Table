@@ -8,6 +8,44 @@ import { DesktopNotices } from '../src/main/widget/desktop-notices'
 
 afterEach(() => vi.useRealTimers())
 
+const noticeSettings = (initial?: unknown) => {
+  let state = initial
+  return {
+    settings: {
+      getDesktopNotices: () => state,
+      setDesktopNotices: (next: unknown) => { state = next }
+    } as SettingsRepository,
+    state: () => state
+  }
+}
+
+it('keeps only the latest state from each notice stream', () => {
+  const store = noticeSettings()
+  const notices = new DesktopNotices(() => store.settings, () => [], () => false, () => {})
+  notices.publish({ id: 'cpolar:100', kind: 'cpolar', title: 'Cpolar 已更新', detail: 'old.example:100', at: 100 })
+  notices.publish({ id: 'cpolar:200', kind: 'cpolar', title: 'Cpolar 已更新', detail: 'new.example:200', at: 200 })
+  notices.publish({ id: 'gpu:device-a:100', kind: 'gpu', title: 'GPU 0 已空闲', detail: '旧状态', at: 100 })
+  notices.publish({ id: 'gpu:device-a:300', kind: 'gpu', title: 'GPU 0 已空闲', detail: '最新状态', at: 300 })
+  notices.publish({ id: 'gpu:device-b:250', kind: 'gpu', title: 'GPU 1 已空闲', detail: '另一张 GPU', at: 250 })
+
+  expect(notices.pending().map(item => item.id)).toEqual(['cpolar:200', 'gpu:device-b:250', 'gpu:device-a:300'])
+  expect((store.state() as { events: unknown[] }).events).toHaveLength(3)
+})
+
+it('collapses legacy Cpolar notices and clears the stream with one acknowledgement', () => {
+  const store = noticeSettings({ events: [
+    { id: 'cpolar:100', kind: 'cpolar', title: 'Cpolar 已更新', detail: 'old.example:100', at: 100 },
+    { id: 'cpolar:200', kind: 'cpolar', title: 'Cpolar 更新失败', detail: '暂时离线', at: 200 },
+    { id: 'cpolar:300', kind: 'cpolar', title: 'Cpolar 已更新', detail: 'new.example:300', at: 300 }
+  ], receipts: {} })
+  const notices = new DesktopNotices(() => store.settings, () => [], () => false, () => {})
+
+  expect(notices.pending().map(item => item.id)).toEqual(['cpolar:300'])
+  notices.acknowledge('cpolar:300')
+  expect(notices.pending()).toEqual([])
+  expect((store.state() as { events: unknown[] }).events).toEqual([])
+})
+
 it('sends a task reminder exactly 30 minutes before start and preserves its receipt across restarts', () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-03T14:29:00'))
   const db = openDatabase(':memory:', resolve('src/main/database/migrations'))

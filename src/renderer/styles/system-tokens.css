@@ -1,0 +1,69 @@
+@import './feature-icons.css';
+
+/* Palette values are shared with the native window in shared/palette.ts. */
+:root {
+  color-scheme: light;
+  /* Use the platform's UI face first, including its locale-specific glyphs. */
+  --font-ui: system-ui, 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --font-title: var(--font-ui);
+  --separator: light-dark(#20393220, #e4e5fa27);
+  --divider: light-dark(#20393215, #e4e5fa1a);
+  --fill: light-dark(#334d4912, #b8c8e91a);
+  --fill-hover: light-dark(#334d4920, #b8c8e928);
+  --fill-active: light-dark(#334d492f, #b8c8e937);
+  --field-fill: light-dark(#425c5311, #0d14228c);
+  --control-face: light-dark(#fff, #344259);
+  --segment-face: light-dark(#fff, #42536b);
+  --segment-track: light-dark(#304f4716, #070e1c69);
+  --selection: light-dark(#cbeae3, #204672);
+  --selection-ink: light-dark(#045752, #a4d1ff);
+  --focus-color: light-dark(#00716d, #89c8ff);
+  --control-accent: light-dark(#047974, #57adff);
+  --blue: light-dark(#366dbe, #57adff);
+  --green: light-dark(#21965b, #39d478);
+  --orange: light-dark(#df7924, #ffa339);
+  --red: light-dark(#d3424d, #ff7771);
+  --indigo: light-dark(#6157bc, #a6a4ff);
+  --teal: light-dark(#107d83, #5ed6e1);
+  --edge-light: light-dark(#ffffffdf, #ffffff24);
+  --surface-edge: inset 0 1px 0 light-dark(#fff,#ffffff15), inset 0 0 0 1px light-dark(#2a463e0d,#e4edff09);
+  --elevation-panel: var(--surface-edge),0 2px 4px -2px light-dark(#15322b1a,#00000040),0 8px 22px -9px light-dark(#2a494022,#00000038);
+  --elevation-control: 0 1px 2px light-dark(#1c382f17,#0000003b), 0 2px 6px -1px light-dark(#293e3415,#0000001f);
+  --elevation-glass: inset 0 1px 0 var(--edge-light), 0 2px 4px light-dark(#103e390a,#00000020),
+    0 8px 26px -6px light-dark(#20383129,#00000080);
+  --elevation-popover: inset 0 1px 0 var(--edge-light), 0 4px 12px light-dark(#18393114,#00000033),
+    0 16px 50px -6px light-dark(#1a352d32,#00000099);
+  --elevation-modal: inset 0 1px 0 var(--edge-light), 0 10px 24px light-dark(#18393114,#0000004a),
+    0 30px 88px -6px light-dark(#19382e39,#000000ba);
+  --frost: blur(24px) saturate(155%);
+  --motion-ease: cubic-bezier(.21,.82,.24,1);
+  --motion-control: 165ms;
+  --motion-panel: 255ms;
+  --motion-feedback: 100ms;
+  --r-small: 7px;
+  --r-control: 10px;
+  --r-group: 16px;
+  --r-sheet: 22px;
+  --r-pill: 999px;
+  --number-spacing: tabular-nums lining-nums;
+  font-family: var(--font-ui);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='dark'] { color-scheme: dark; }
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-motion='full'] { --workbench-motion: full; }
+:root[data-motion='reduced'] {
+  --workbench-motion: reduced;
+  --motion-control: 0ms;
+  --motion-panel: 0ms;
+  --motion-feedback: 0ms;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --frost: none;
+    --divider: var(--border-default);
+    --separator: var(--border-elevated);
+    --field-fill: var(--surface-secondary);
+  }
+}

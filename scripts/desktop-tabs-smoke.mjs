@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -18,12 +19,17 @@ const pass = message => { checks.push(message); console.log('PASS', message) }
 const unwrap = result => { assert.equal(result.ok, true, JSON.stringify(result)); return result.data }
 const pageWith = async needle => {
   for (let i=0;i<150;i++) { const page = app.windows().find(p => p.url().includes(needle)); if(page) { page.on('pageerror',e=>errors.push(e.message)); return page } await new Promise(r=>setTimeout(r,100)) }
-  throw Error('Missing page ' + needle)
+  const state = await Promise.all(app.windows().map(async page => page.evaluate(() => ({
+    panel:new URL(location.href).searchParams.get('panel'), screen:document.querySelector('.desktop-header strong')?.innerText,
+    visible:!document.hidden, routing:document.querySelector('.desktop-route')?.dataset.routing,
+    message:document.querySelector('[role=alert]')?.innerText
+  }))))
+  throw Error('Missing page ' + needle + ' ' + JSON.stringify(state))
 }
 const memory = () => app.evaluate(({app}) => { const metrics=app.getAppMetrics(); return { processes:metrics.length, workingSetMB:Math.round(metrics.reduce((n,p)=>n+p.memory.workingSetSize,0)/1024), privateMB:Math.round(metrics.reduce((n,p)=>n+(p.memory.privateBytes||0),0)/1024) } })
 try {
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button',{name:'打卡记录',exact:true}).waitFor()
+  await rail.locator('#workbench').waitFor()
   assert.equal(app.windows().length,1)
   const idle = await memory()
   await rail.screenshot({path:join(out,'rail.png')})
@@ -32,8 +38,9 @@ try {
   const project = { id: randomUUID() }
   fixture.prepare('INSERT INTO projects(id,name,description,color_key,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(project.id,'多模态研究','隔离测试项目','blue',new Date().toISOString(),new Date().toISOString())
   fixture.close()
-  await rail.getByRole('button',{name:'任务总览',exact:true}).click()
+  await openShortcut(rail, '任务总览')
   let panel = await pageWith('panel=tasks')
+  await panel.getByRole('combobox',{name:'任务所属项目'}).selectOption(project.id)
   await panel.getByLabel('新任务',{exact:true}).fill('梳理今天的研究清单')
   await panel.getByRole('button',{name:'创建任务'}).click()
   await panel.getByText('梳理今天的研究清单',{exact:true}).waitFor()
@@ -46,9 +53,9 @@ try {
   // Reopen to read the latest saved values without injecting renderer state.
   await panel.getByRole('button',{name:'收起面板',exact:true}).click()
   // Collapse retains the renderer and its draft; switch to a different page to refresh persisted fixture edits.
-  await rail.getByRole('button',{name:'论文投稿',exact:true}).click()
+  await openShortcut(rail, '论文投稿')
   await pageWith('panel=submissions')
-  await rail.getByRole('button',{name:'任务总览',exact:true}).click()
+  await openShortcut(rail, '任务总览')
   panel=await pageWith('panel=tasks')
   await panel.getByText('确认实验优先级',{exact:true}).waitFor()
   await panel.getByRole('checkbox',{name:'确认实验优先级',exact:true}).check()
@@ -59,7 +66,7 @@ try {
   const main=await pageWith('index.html')
   await main.getByRole('heading',{name:'今日计划',exact:true}).waitFor()
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('index.html')).minimize())
-  await rail.getByRole('button',{name:'任务总览',exact:true}).click()
+  await openShortcut(rail, '任务总览')
   unwrap(await main.evaluate(projectId=>window.workbench.createTask({title:'检查消融实验结果',projectId,scheduledDate:new Date().toLocaleDateString('en-CA'),priority:'medium'}),project.id))
   await panel.getByRole('tab',{name:'今天',exact:true}).click()
   await panel.getByText('检查消融实验结果',{exact:true}).waitFor()
@@ -72,8 +79,8 @@ try {
   const overview=unwrap(await rail.evaluate(()=>window.workbench.desktopOverview()))
   assert.equal(overview.submissions.active,1)
   assert.ok(overview.submissions.dueDays!==null)
-  await panel.screenshot({path:join(out,'tasks.png')})
-  await rail.getByRole('button',{name:'论文投稿',exact:true}).click()
+  await panel.screenshot({animations:'disabled',path:join(out,'tasks.png')})
+  await openShortcut(rail, '论文投稿')
   panel=await pageWith('panel=submissions')
   await panel.getByText('面向复杂场景的多模态表征学习',{exact:true}).click()
   const submissionBefore=unwrap(await main.evaluate(()=>window.workbench.submissionsSnapshot())).submissions[0]
@@ -81,11 +88,12 @@ try {
   await panel.getByRole('button',{name:'重新打开返修',exact:true}).waitFor()
   assert.equal(unwrap(await main.evaluate(()=>window.workbench.submissionsSnapshot())).submissions[0].revisionCompleted,true)
   assert.deepEqual(unwrap(await main.evaluate(()=>window.workbench.submissionsSnapshot())).submissions[0].stages,submissionBefore.stages)
-  await panel.screenshot({path:join(out,'submissions.png')})
+  await panel.screenshot({animations:'disabled',path:join(out,'submissions.png')})
   pass('submission stages and revision status share workbench data')
-  await rail.getByRole('button',{name:'打卡记录',exact:true}).click()
+  await openShortcut(rail, '打卡记录')
   panel=await pageWith('panel=checkin')
   await panel.getByRole('button',{name:'填写打卡起止时间'}).click()
+  await panel.getByRole('button',{name:'补录时段'}).click()
   await panel.getByLabel('开始时间',{exact:true}).fill('09:00')
   await panel.getByLabel('结束时间',{exact:true}).fill('12:00')
   await panel.getByRole('button',{name:'保存打卡',exact:true}).click()
@@ -95,14 +103,14 @@ try {
   assert.equal(await rail.locator('#week-value').textContent(),Math.round(attendance.week)+'%')
   assert.equal(await rail.locator('#month-value').textContent(),Math.round(attendance.month)+'%')
   assert.equal(unwrap(await main.evaluate(()=>window.workbench.researchReport())).checkins.length,1)
-  await panel.screenshot({path:join(out,'checkin-form.png')})
+  await panel.screenshot({animations:'disabled',path:join(out,'checkin-form.png')})
   await panel.getByRole('button',{name:'关闭面板',exact:true}).click()
   await panel.getByText('3小时',{exact:true}).first().waitFor()
-  await panel.screenshot({path:join(out,'checkin.png')})
+  await panel.screenshot({animations:'disabled',path:join(out,'checkin.png')})
   await panel.getByRole('button',{name:'查看本周打卡'}).click()
-  await panel.screenshot({path:join(out,'week.png')})
+  await panel.screenshot({animations:'disabled',path:join(out,'week.png')})
   await panel.getByRole('button',{name:'本月',exact:true}).click()
-  await panel.screenshot({path:join(out,'month.png')})
+  await panel.screenshot({animations:'disabled',path:join(out,'month.png')})
   await panel.getByRole('button',{name:'关闭面板',exact:true}).click()
   pass('attendance creation and weekly/monthly views use existing records')
   for(const scale of [.6,1]) {
@@ -111,20 +119,25 @@ try {
     const geometry=await panel.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,rect:document.querySelector('.desktop-panel').getBoundingClientRect().toJSON(),width:innerWidth,height:innerHeight}))
     assert.equal(geometry.overflow,false)
     assert.ok(geometry.rect.bottom<=geometry.height+1)
-    await panel.screenshot({path:join(out,`checkin-scale-${scale}.png`)})
+    await panel.screenshot({animations:'disabled',path:join(out,`checkin-scale-${scale}.png`)})
   }
   pass('panel fits at minimum and full manual scale')
   if(!exe) {
     await panel.getByRole('button',{name:'填写打卡起止时间'}).click()
     await panel.getByLabel('打卡备注',{exact:true}).fill('尚未保存的输入')
+    await panel.evaluate(()=>window.workbench.hideWidget())
     await panel.waitForTimeout(13500)
     assert.equal(panel.isClosed(),false)
+    unwrap(await rail.evaluate(()=>window.workbench.openDesktopPanel('checkin')))
+    assert.equal(await panel.getByLabel('打卡备注',{exact:true}).inputValue(),'尚未保存的输入')
     await panel.getByRole('button',{name:'关闭面板',exact:true}).click()
-    await new Promise(resolve => setTimeout(resolve,15000))
+    await panel.getByRole('dialog').waitFor({state:'hidden'})
+    await panel.getByRole('button',{name:'收起面板',exact:true}).click()
+    await panel.waitForEvent('close',{timeout:25000})
     assert.equal(panel.isClosed(),true)
-    // Closing the foreground panel may focus the workbench and restart its idle deadline.
-    for(let i=0;i<160 && app.windows().length>1;i++) await new Promise(r=>setTimeout(r,100))
-    assert.equal(app.windows().length,1)
+    // A minimized workbench has independent lifetime and can contain user drafts.
+    assert.equal(app.windows().filter(page=>page.url().includes('widget.html')).length,0)
+    assert.equal(await rail.locator('#workbench').isVisible(),true)
     pass('idle release closes unused windows and retains an open editor; tested with isolated shortened deadline')
   }
   assert.deepEqual(errors,[])

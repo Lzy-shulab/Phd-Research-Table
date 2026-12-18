@@ -13,8 +13,8 @@ delete env.ELECTRON_RUN_AS_NODE
 const app = await electron.launch({ ...(executablePath ? { executablePath, args: [] } : { args: ['.'] }), env })
 let page
 const errors = [], checks = [], layouts = []
-const modules = ['研究计划', '文献阅读', '科研成果', '论文投稿', '研究报表', '设置']
-const headings = ['今日计划', '文献库', '科研成果', '论文投稿', '研究报表', '外观与显示']
+const modules = ['研究计划', '文献阅读', '科研成果', '论文投稿', '研究报表', '小研 AI', '设置']
+const headings = ['今日计划', '文献库', '科研成果', '论文投稿', '研究报表', '小研 AI', '外观与显示']
 const unwrap = result => { assert.equal(result.ok, true, JSON.stringify(result)); return result.data }
 const pass = name => { checks.push(name); console.log('PASS', name) }
 const nav = label => page.getByRole('navigation', { name: '科研工作空间' }).getByRole('button', { name: label, exact: true })
@@ -69,14 +69,14 @@ try {
   await page.reload()
   await page.getByRole('heading', { name: '今日计划', exact: true }).waitFor()
   assert.equal(await page.locator('.app-brand-icon').evaluate(image => image.complete && image.naturalWidth > 0), true)
-  assert.equal(await page.locator('.dock-item .workspace-glyph').count(), 6)
+  assert.equal(await page.locator('.dock-item .workspace-glyph').count(), modules.length)
   for (const icon of await page.locator('.dock-item .workspace-glyph').all()) assert.equal(await icon.getAttribute('aria-hidden'), 'true')
   for (let index = 0; index < modules.length; index++) {
     await go(index)
     await geometry(`desktop-${index}`)
     await shot(`desktop-${index}`)
   }
-  pass('six workspaces render with consistent vector icons, decorative semantics and aligned Dock selection')
+  pass('Seven workspaces render with consistent vector icons, decorative semantics and aligned Dock selection')
   const frames = await page.evaluate(async () => {
     const buttons = [...document.querySelectorAll('.dock-item')]
     buttons[0].click()
@@ -116,7 +116,7 @@ try {
   pass('task details still save edits and completion while using the new motion feedback')
   await page.keyboard.press('Control+k')
   await page.getByRole('dialog', { name: '全局搜索' }).waitFor()
-  assert.equal(await page.getByRole('dialog').evaluate(el => getComputedStyle(el).animationName), 'craft-dialog-in')
+  assert.ok(await page.getByRole('dialog').evaluate(el => parseFloat(getComputedStyle(el).animationDuration) > 0))
   await shot('dialog-desktop')
   await page.keyboard.press('Escape')
   await page.getByRole('dialog').waitFor({ state: 'detached' })
@@ -142,9 +142,9 @@ try {
   assert.equal(await page.locator('.dock-item.selected .workspace-glyph').evaluate(el => getComputedStyle(el).transform), 'none')
   await page.keyboard.press('Control+k'); await page.getByRole('dialog', { name: '全局搜索' }).waitFor()
   const reducedDialog = await page.getByRole('dialog').evaluate(el => ({ name: getComputedStyle(el).animationName, duration: Number.parseFloat(getComputedStyle(el).animationDuration) }))
-  assert.equal(reducedDialog.name, 'workspace-overlay-in'); assert.ok(reducedDialog.duration <= .1)
+  assert.ok(reducedDialog.duration <= .001)
   await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' })
-  pass('all six compact workspaces support large text, collapsed sidebar, dark mode and reduced motion')
+  pass('All seven compact workspaces support large text, collapsed sidebar, dark mode and reduced motion')
   assert.deepEqual(errors, [])
   writeFileSync(join(evidence, 'results.json'), JSON.stringify({ version, checks, layouts, timing, errors }, null, 2))
 } catch (error) {

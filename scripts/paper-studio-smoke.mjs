@@ -221,7 +221,7 @@ try {
   assert.equal(await page.locator('.plan-note').count(), 8)
   assert.equal(await page.getByRole('button', { name: '全部项目', exact: true }).count(), 0)
   assert.equal(await page.locator('.project-nav').count(), 0)
-  const noteColors = await page.locator('.plan-note').evaluateAll((notes) => notes.map((note) => ({ edge: getComputedStyle(note).borderLeftColor, avatar: getComputedStyle(note.querySelector('.plan-note-avatar')).color })))
+  const noteColors = await page.locator('.plan-note').evaluateAll((notes) => notes.map(note => ({ avatar: getComputedStyle(note.querySelector('.plan-note-header h2 svg')).color })))
   assert.ok(noteColors.every(({ avatar }) => avatar !== 'rgba(0, 0, 0, 0)' && avatar !== 'transparent'), JSON.stringify(noteColors))
   await page.getByText('更多选项', { exact: false }).first().click()
   assert.equal(await page.getByLabel('新计划所属项目').locator('option').filter({ hasText: '新建项目…' }).count(), 1)
@@ -389,6 +389,7 @@ try {
     )
   }
   await nav('科研成果')
+  await page.getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByTestId('publication-book').nth(13).waitFor()
   assert.equal(await page.getByTestId('publication-list-row').count(), 14)
   assert.deepEqual(await page.getByRole('table', { name: '科研成果列表' }).getByRole('columnheader').allTextContents(), ['序号', '论文名称', '期刊等级', '发表年份'])
@@ -404,7 +405,7 @@ try {
   await page.locator('.bookcase-heading').scrollIntoViewIfNeeded()
   await page.getByRole('button', { name: '深色模式' }).click()
   await capture('05-bookshelf-dark')
-  const firstBook = page.getByRole('button', { name: `抽出论文 ${paperTitles[0]}`, exact: true })
+  const firstBook = page.getByRole('button', { name: `查看成果 ${paperTitles[0]}`, exact: true })
   await firstBook.focus()
   await page.keyboard.press('Enter')
   await page.getByTestId('publication-detail').waitFor()
@@ -419,21 +420,24 @@ try {
   assert.equal(await firstBook.evaluate((e) => e === document.activeElement), true)
   await page.waitForFunction(() => {
     const book = document.activeElement
-    return book?.matches('.publication-book') && getComputedStyle(book).transform === 'none'
+    return book?.matches('.publication-book') && book.getAnimations().every(animation => animation.playState !== 'running')
   })
   await page.getByRole('button', { name: '浅色模式' }).click()
   await firstBook.click()
   await page.locator('.book-title-page .pdf-cover img').waitFor()
-  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.book-opening-cover')).opacity) === 0)
+  await page.waitForFunction(() => {
+    const detail = document.querySelector('.book-detail')
+    return detail && Number(getComputedStyle(detail).opacity) === 1 && !detail.getAnimations().length
+  })
   const spread = await page.locator('.book-detail').evaluate((element) => {
     const left = element.querySelector('.book-detail-preview').getBoundingClientRect()
     const right = element.querySelector('.book-detail-information').getBoundingClientRect()
     const image = element.querySelector('.book-title-page img').getBoundingClientRect()
-    const caption = element.querySelector('.book-detail-preview-caption').getBoundingClientRect()
-    return { left: left.width, right: right.width, aligned: Math.abs(left.top - right.top) < 1, imageBottom: image.bottom, captionTop: caption.top }
+    const caption = element.querySelector('.book-detail-preview').getBoundingClientRect()
+    return { left: left.width, right: right.width, aligned: Math.abs(left.top - right.top) < 1, imageBottom: image.bottom, previewBottom: caption.bottom }
   })
-  assert.ok(Math.abs(spread.left - spread.right) < 2 && spread.aligned, JSON.stringify(spread))
-  assert.ok(spread.imageBottom <= spread.captionTop, JSON.stringify(spread))
+  assert.ok(Math.abs(spread.left - spread.right * .9) < 2 && spread.aligned, JSON.stringify(spread))
+  assert.ok(spread.imageBottom <= spread.previewBottom + 1, JSON.stringify(spread))
   await capture('07-book-detail-light')
   await page.getByRole('button', { name: '阅读论文', exact: true }).click()
   await page.locator('.pdf-page .textLayer span').first().waitFor()
@@ -469,7 +473,7 @@ try {
   await page.getByLabel('科研成果排序', { exact: true }).selectOption('title')
   const labels = await page
     .getByTestId('publication-book')
-    .locator('.book-spine-title')
+    .locator('.publication-card-title')
     .allTextContents()
   assert.deepEqual(
     labels,
@@ -482,6 +486,7 @@ try {
   unwrap(await page.evaluate(() => window.workbench.updateInterfacePreferences({ fontSize: 18 })))
   await page.reload()
   await nav('科研成果')
+  await page.getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByTestId('publication-book').nth(13).waitFor()
   assert.equal(
     await page.evaluate(() => getComputedStyle(document.documentElement).fontSize),
@@ -499,7 +504,7 @@ try {
     await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')),
     true
   )
-  await page.getByRole('button', { name: '放回书架', exact: true }).click()
+  await page.getByRole('button', { name: '关闭成果详情', exact: true }).click()
   await page.getByTestId('publication-detail').waitFor({ state: 'hidden' })
   await page.emulateMedia({ reducedMotion: 'reduce', contrast: 'more' })
   await firstBook.click()

@@ -14,7 +14,7 @@ button { border: 0; color: inherit; background: none; cursor: pointer; -webkit-a
 input, textarea, select, dialog { -webkit-app-region: no-drag; }
 button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex='0']:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-input, textarea { color: var(--ink); accent-color: var(--blue); caret-color: var(--blue); }
+input, textarea { color: var(--ink); accent-color: var(--control-accent); caret-color: var(--control-accent); }
 input::placeholder, textarea::placeholder { color: #567385; opacity: 1; }
 ::selection { background: rgb(55 137 230 / .25); }
 ::-webkit-scrollbar { width: 6px; }

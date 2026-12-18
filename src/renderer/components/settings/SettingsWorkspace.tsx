@@ -1,20 +1,23 @@
+import { DeskCompanion } from '../art/DeskCompanion'
 import { useEffect, useState } from 'react'
 import { BookOpenCheck, Check, Database, FolderOpen, HardDrive, Languages, Library, Rss, ScrollText } from 'lucide-react'
 import type { PaperCollection, Result, StorageSnapshot } from '../../../shared/types'
 import { Button } from '../ui/button'
 import { useWorkbench } from '../../stores/workbench'
 import { libraryAction, useLibrary } from '../../stores/library'
+import { DockSettings } from './DockSettings'
 import { AppearanceSettings } from './AppearanceSettings'
 import { AssistantSettings } from './AssistantSettings'
 import { UpdateSettings } from './UpdateSettings'
 import { TranslationSettings } from '../literature/TranslationSettings'
 import { SettingsHeading } from './SettingsHeading'
 import { WidgetSettings } from './WidgetSettings'
+import { CloudSyncSettings } from './CloudSyncSettings'
 
 const locations = [
   { kind: 'library', label: '文献 PDF', description: '手动导入的文献及对应译文。', icon: Library },
   { kind: 'publication', label: '科研成果 PDF', description: '已发表论文的 PDF 及对应译文。', icon: ScrollText },
-  { kind: 'arxiv', label: 'Arvix 文献', description: '按日期保存收藏论文，译文位于原文旁。', icon: Rss }
+  { kind: 'arxiv', label: 'arXiv 文献', description: '按日期保存收藏论文，译文位于原文旁。', icon: Rss }
 ] satisfies { kind: PaperCollection; label: string; description: string; icon: typeof Library }[]
 
 function unwrap<T>(result: Result<T>): T {
@@ -36,8 +39,8 @@ export function SettingsWorkspace() {
   }
   useEffect(() => { void load() }, [])
   useEffect(() => {
-    if (settingsTarget !== 'assistant') return
-    document.getElementById('assistant-settings')?.scrollIntoView({ block: 'start' })
+    if (!settingsTarget) return
+    document.getElementById(settingsTarget + '-settings')?.scrollIntoView({ block: 'start' })
     useWorkbench.getState().clearSettingsTarget()
   }, [settingsTarget])
   const choose = async (kind: PaperCollection, label: string) => {
@@ -71,16 +74,17 @@ export function SettingsWorkspace() {
   return <main className="settings-workspace">
     <header className="workspace-header"><div>
       <div className="heading-line"><h1>设置</h1></div>
-      <p className="settings-intro">调整工作台外观、桌面便签、AI 服务与本地数据。</p>
-    </div></header>
+      <p className="settings-intro">调整工作台外观、桌面便签、小研 AI 与本地数据。</p>
+    </div>
+    <DeskCompanion section="settings" />
+    </header>
     <div className="settings-body">
       <AppearanceSettings />
+      <DockSettings />
       <WidgetSettings />
+      <CloudSyncSettings />
       <AssistantSettings />
-      <div className="settings-utility-grid">
-        <section id="translation-settings-entry" className="storage-section translation-settings-entry settings-action-card"><SettingsHeading icon={Languages} title="全文翻译"><p>配置 PDF2zh 与全文翻译模型。</p></SettingsHeading><Button onClick={() => setTranslationSettings(true)}>打开翻译设置</Button></section>
-        <UpdateSettings />
-      </div>
+      <section id="translation-settings-entry" className="storage-section translation-settings-entry settings-action-card"><SettingsHeading icon={Languages} title="全文翻译"><p>配置 PDF2zh 与全文翻译模型。</p></SettingsHeading><Button onClick={() => setTranslationSettings(true)}>打开翻译设置</Button></section>
       <section className="storage-section" id="storage-settings" aria-labelledby="storage-heading">
         <SettingsHeading icon={HardDrive} title="文件与数据" id="storage-heading"><p>新位置用于之后新增的文件；已有文件保留在原位置。</p></SettingsHeading>
         <div className="storage-list">
@@ -106,6 +110,7 @@ export function SettingsWorkspace() {
             : <p className="storage-saved"><Check size={16} />{saved}</p>}
         </div>}
       </section>
+      <UpdateSettings />
       {translationSettings && <TranslationSettings onClose={() => setTranslationSettings(false)} />}
     </div>
   </main>

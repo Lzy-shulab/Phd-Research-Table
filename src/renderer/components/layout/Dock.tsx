@@ -1,24 +1,61 @@
-import { useEffect, useRef, useState } from 'react'
+import { motionPolicy } from '../../lib/motion-preference'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import type { Section } from '../../../shared/types'
 import { modules } from '../../app/modules'
 import { useWorkbench } from '../../stores/workbench'
 import { useInterface } from '../../stores/interface'
 import { cn } from '../../lib/utils'
-import { useReducedMotion } from 'motion/react'
-import { gsap } from 'gsap'
-import { useGSAP } from '@gsap/react'
+import { useSlidingMarker } from '../../hooks/use-sliding-marker'
 import { WorkspaceGlyph } from '../ui/WorkspaceGlyph'
 
-gsap.registerPlugin(useGSAP)
-
-export function Dock() {
+export function Dock({ prepare }: { prepare: (id: Section) => void }) {
   const section = useWorkbench((s) => s.section)
   const setSection = useWorkbench((s) => s.setSection)
   const autoHide = useInterface((s) => s.preferences.dockAutoHide)
+  const hidden = useInterface(s => s.preferences.hiddenDockSections)
+  const items = modules.filter(item => !hidden.includes(item.id))
+  const order = items.map(item => item.id).join(',')
   const [revealed, setRevealed] = useState(true)
   const container = useRef<HTMLDivElement>(null)
-  const indicator = useRef<HTMLSpanElement>(null)
-  const reducedMotion = useReducedMotion()
-  const placed = useRef(false)
+  const indicator = useSlidingMarker(section, order)
+  const oldPlaces = useRef(new Map<string, number>())
+  const priorWidth = useRef(0)
+  // Let the grid lay out the new set first. Only the visual offset animates.
+  useLayoutEffect(() => {
+    const dock = container.current!
+    const buttons = [...dock.querySelectorAll<HTMLElement>('.dock-item')]
+    const places = new Map(buttons.map(button => {
+      const rect = button.getBoundingClientRect()
+      return [button.dataset.section!, rect.x + rect.width / 2]
+    }))
+    const before = oldPlaces.current
+    oldPlaces.current = places
+    const width = dock.offsetWidth
+    const resized = width !== priorWidth.current
+    priorWidth.current = width
+    if (resized || !before.size || motionPolicy.matches) return
+    const animations: Animation[] = []
+    const highlight = dock.querySelector<HTMLElement>('.dock-selection')
+    for (const button of buttons) {
+      const key = button.dataset.section!
+      const from = before.get(key)
+      const dx = from == null ? 0 : from - places.get(key)!
+      if (from != null && Math.abs(dx) < 1) continue
+      if (highlight && dx && button.hasAttribute('aria-current')) {
+        animations.push(highlight.animate([{ translate: dx + 'px' },{ translate: '0px' }],
+          {duration:270, easing:'cubic-bezier(.2,.85,.25,1)'}))
+      }
+      animations.push(button.animate(
+        from == null ? [{opacity:0, transform:'scale(.86)'}, {opacity:1,transform:'none'}] :
+          [{transform:'translateX(' + dx + 'px)'}, {transform:'none'}],
+        {duration: 270, easing:'cubic-bezier(.2,.85,.25,1)'}
+      ))
+    }
+    return () => animations.forEach(animation => animation.cancel())
+  }, [order])
+  const intentTimer = useRef<number | undefined>(undefined)
+  const cancelPreparation = () => window.clearTimeout(intentTimer.current)
+  useEffect(() => cancelPreparation, [])
   const hideTimer = useRef<number | null>(null)
   const cancelHide = () => {
     if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
@@ -36,35 +73,11 @@ export function Dock() {
     setRevealed(!autoHide)
     return cancelHide
   }, [autoHide])
-  useGSAP(() => {
-    const selected = container.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')
-    if (!selected || !indicator.current) return
-    gsap.set(indicator.current, { width: selected.offsetWidth, height: selected.offsetHeight })
-    gsap.to(indicator.current, {
-      x: selected.offsetLeft, y: selected.offsetTop, opacity: 1,
-      duration: !placed.current || reducedMotion ? 0 : 0.31,
-      ease: 'power3.out', overwrite: 'auto'
-    })
-    placed.current = true
-  }, { scope: container, dependencies: [section, reducedMotion] })
-  useGSAP((_context, contextSafe) => {
-    const nav = container.current?.querySelector('nav')
-    if (!nav) return
-    const align = contextSafe!(() => {
-      const selected = nav.querySelector<HTMLButtonElement>('[aria-current="page"]')
-      if (selected && indicator.current) gsap.set(indicator.current, {
-        x: selected.offsetLeft, y: selected.offsetTop,
-        width: selected.offsetWidth, height: selected.offsetHeight, opacity: 1, overwrite: true
-      })
-    })
-    const observer = new ResizeObserver(align)
-    observer.observe(nav)
-    for (const item of nav.querySelectorAll('button')) observer.observe(item)
-    return () => observer.disconnect()
-  }, { scope: container })
   return (
     <div
       ref={container}
+      hidden={!items.length}
+      style={{ '--dock-count': items.length || 1 } as CSSProperties}
       className={cn('dock-wrap', autoHide && 'dock-auto-hide')}
       data-revealed={!autoHide || revealed ? 'true' : 'false'}
       onPointerEnter={reveal}
@@ -73,12 +86,22 @@ export function Dock() {
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hide() }}
     >
       <nav className="dock" aria-label="科研工作空间">
-        <span ref={indicator} className="dock-selection" aria-hidden="true" />
-        {modules.map((item) => (
+        <span ref={indicator} className="dock-selection" aria-hidden="true">
+          <i key={section} className="glide-spark" />
+        </span>
+        {items.map((item) => (
           <button
             key={item.id}
+            data-section={item.id}
             className={cn('dock-item', section === item.id && 'selected')}
             aria-current={section === item.id ? 'page' : undefined}
+            onPointerEnter={() => {
+              cancelPreparation()
+              if (item.id !== section) intentTimer.current = window.setTimeout(() => prepare(item.id), 90)
+            }}
+            onPointerLeave={cancelPreparation}
+            onPointerDown={() => { cancelPreparation(); prepare(item.id) }}
+            onFocus={() => prepare(item.id)}
             onClick={() => setSection(item.id)}
           >
             <WorkspaceGlyph section={item.id} />

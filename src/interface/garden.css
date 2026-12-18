@@ -1,0 +1,161 @@
+/* Shared photograph and control lighting. The image is confined to scenery
+   underneath UI, never applied to document or conversation text. */
+:root {
+  --garden-image: url('./garden/day.webp');
+  --garden-paper: light-dark(#ffffff, #000);
+  --garden-ink: light-dark(#102f34, #f5fbff);
+  --garden-soft-ink: light-dark(#334c50, #d7e2ee);
+  --garden-veil: light-dark(#fffffff0, #0c1625df);
+  --garden-tint: light-dark(#e0faf7, #102037);
+  --sunbeam: light-dark(#057981, #83ddff);
+  --spark-mint: light-dark(#00bbc0, #66f9ff);
+  --spark-lilac: light-dark(#9367f6, #c2a7ff);
+  --spark-gold: light-dark(#fd977d, #ffb373);
+}
+:root[data-theme='dark'] {
+  --garden-image: url('./garden/night.webp');
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --garden-image: url('./garden/night.webp');
+  }
+}
+.matrix-time {
+  display: inline-block;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.matrix-time svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.matrix-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:root[data-motion='full'] .matrix-time circle {
+  transition: opacity 260ms ease-out;
+}
+
+/* Light makes a single pass around the destination. The moving selection
+   itself remains owned by the existing sliding-marker controls. */
+.glide-spark {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  padding: 1.6px;
+  background: conic-gradient(
+    from var(--rim-angle),
+    transparent 54%,
+    var(--spark-lilac) 66%,
+    var(--spark-mint) 77%,
+    white 82%,
+    var(--spark-gold) 86%,
+    transparent 94%
+  );
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+@property --rim-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes garden-travel {
+  0% {
+    --rim-angle: -128deg;
+    opacity: 0;
+  }
+  18%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    --rim-angle: 300deg;
+    opacity: 0;
+  }
+}
+:root[data-motion='full'] :is(.dock-selection, .nav-lens) > .glide-spark {
+  animation: garden-travel 820ms cubic-bezier(0.22, 0.55, 0.32, 1) both;
+}
+.codex-chat.is-empty,
+.xiaoyan-chat[data-empty='true'] .xiaoyan-main {
+  position: relative;
+  isolation: isolate;
+}
+.codex-chat.is-empty::before,
+.xiaoyan-chat[data-empty='true'] .xiaoyan-main::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 47% 66% at 49% 48%, var(--garden-paper), transparent 100%),
+    var(--garden-image) center 48% / cover no-repeat;
+  mask-image: linear-gradient(0deg, transparent, #0004 38%, #000e);
+}
+.codex-chat.is-empty::after,
+.xiaoyan-chat[data-empty='true'] .xiaoyan-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(18px);
+  mask-image: radial-gradient(ellipse 38% 60% at 50% 55%, #000 34%, transparent 100%);
+}
+.codex-welcome h2 {
+  font: inherit;
+  color: var(--garden-ink);
+  letter-spacing: inherit;
+}
+.codex-composer,
+.xiaoyan-compose {
+  position: relative;
+}
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root[data-motion='full'] [data-replying='true']::after {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    background: conic-gradient(
+      from var(--rim-angle),
+      transparent 45%,
+      var(--spark-lilac) 65%,
+      var(--spark-mint) 77%,
+      white 82%,
+      var(--spark-gold) 85%,
+      transparent 90%
+    );
+    animation: garden-travel 2.3s ease-in-out infinite;
+  }
+}
+@media (forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root {
+    --garden-image: none !important;
+  }
+  .glide-spark {
+    display: none;
+  }
+  .codex-chat.is-empty::after,
+  .xiaoyan-chat[data-empty='true'] .xiaoyan-main::after {
+    content: none;
+  }
+}

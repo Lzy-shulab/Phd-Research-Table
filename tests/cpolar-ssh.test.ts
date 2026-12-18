@@ -39,7 +39,7 @@ describe('Cpolar SSH synchronization', () => {
     expect(updateSshConfig(pinned, { hostname: '41.tcp.vip.cpolar.cn', port: '14001' }))
       .toBe(pinned.replace('40.tcp.vip.cpolar.cn # GPU', '41.tcp.vip.cpolar.cn # GPU').replace('13771', '14001'))
   })
-  it('backs up the original once, shares manual requests, and runs every five hours after startup', async () => {
+  it('backs up the original once, shares manual requests, and runs every hour after startup', async () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-04T08:00:00Z'))
     const path = configFile(), read = vi.fn(async () => snapshot())
     const service = new CpolarSshSyncService(path, read, () => {}); active.push(service)
@@ -57,6 +57,18 @@ describe('Cpolar SSH synchronization', () => {
     expect(read).toHaveBeenCalledTimes(3)
     expect(service.snapshot().result).toBe('unchanged')
     expect(readFileSync(path + '.cpolar-backup', 'utf8')).toBe(original)
+  })
+  it('manual synchronization restarts the one-hour countdown', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-04T08:00:00Z'))
+    const path = configFile(), read = vi.fn(async () => snapshot())
+    const service = new CpolarSshSyncService(path, read, () => {}); active.push(service)
+    service.start(); await service.refresh()
+    await vi.advanceTimersByTimeAsync(cpolarSshInterval / 2)
+    await service.refresh(true)
+    await vi.advanceTimersByTimeAsync(cpolarSshInterval - 1)
+    expect(read).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(read).toHaveBeenCalledTimes(3)
   })
   it('keeps the config on connection failure, then resumes using a new address', async () => {
     vi.useFakeTimers()

@@ -64,4 +64,6 @@ export class SettingsRepository {
   setDesktopNotices(value: unknown): void { this.write('desktop.notices', value) }
   getGpuLogin(): unknown { return this.read('desktop.gpu-login') }
   setGpuLogin(value: string | null): void { this.write('desktop.gpu-login', value) }
+  getSubmissionConnection(id: string): unknown { return this.read(`submission.connection.${id}`) }
+  setSubmissionConnection(id: string, value: unknown): void { this.write(`submission.connection.${id}`, value) }
 }

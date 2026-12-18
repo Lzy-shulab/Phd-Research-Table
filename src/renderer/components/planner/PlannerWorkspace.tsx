@@ -1,10 +1,17 @@
-import { useRef, useState } from 'react'
+import { DeskCompanion } from '../art/DeskCompanion'
+import { HaloGauge } from '../../../interface/HaloGauge'
+import { FocusDeck } from '../../../interface/FocusDeck'
+import { DaySpectrum } from './DaySpectrum'
+import { SegmentedControl } from '../ui/SegmentedControl'
+import { useMemo, useRef, useState } from 'react'
 import {
   ArrowDownWideNarrow,
   CalendarDays,
   CircleCheck,
+  ChevronRight,
   Clock3,
   LayoutGrid,
+  Layers3,
   List,
   Plus,
   Search,
@@ -14,8 +21,10 @@ import {
   Check
 } from 'lucide-react'
 import { useWorkbench } from '../../stores/workbench'
+import type { PlannerView } from '../../../shared/types'
 import { useTasks } from '../../hooks/use-tasks'
 import { useClock } from '../../hooks/use-clock'
+import { useDayCompletion } from '../../hooks/use-day-completion'
 import { calendarLabel, dateKey, formatDate } from '../../lib/dates'
 import { groupTasks, isOverdueTask, selectTasks, sortTasks, todayPlan, type TaskSort } from '../../../domain/planner'
 import { plannerViews } from '../../app/modules'
@@ -24,13 +33,39 @@ import { QuickCapture, type QuickCaptureHandle } from './QuickCapture'
 import { PlanNoteBoard } from './PlanNoteBoard'
 import { TaskList } from './TaskList'
 import { CalendarView } from './CalendarView'
+import { DesktopEnglish } from '../../../english/Entrance'
 import { ScheduleGrid } from './ScheduleGrid'
 import { ProjectDialog } from '../projects/ProjectDialog'
 import { useInterface } from '../../stores/interface'
 import { ImportantCountdowns } from './ImportantCountdowns'
 
-export function PlannerWorkspace() {
-  const view = useWorkbench((s) => s.view)
+function DayProgress({ plan, total }: { plan: ReturnType<typeof todayPlan>; total: number }) {
+  const done = plan.completed.length
+  return (
+    <div className="today-scope-summary" aria-label="今日计划概览" aria-live="polite">
+      <div className="today-progress-copy">
+        {total > 0 && (
+          <span className="today-progress-count" aria-label={`今日任务 ${total} 项，已完成 ${done} 项`}>
+            已完成 <strong key={done}>{done}</strong><span> / {total}</span>
+          </span>
+        )}
+        {(plan.dueOnly.length > 0 || plan.overdue.length > 0) && (
+          <span className="today-progress-extra">
+            {plan.dueOnly.length > 0 && <span>{plan.dueOnly.length} 项仅今天截止</span>}
+            {plan.overdue.length > 0 && <span className="danger-text">另有 {plan.overdue.length} 项逾期</span>}
+          </span>
+        )}
+      </div>
+      {total > 0 && (
+        <HaloGauge className="today-progress-ring" small check value={100 * done / total}
+          label={Math.round(100 * done / total) + '%'} />
+      )}
+    </div>
+  )
+}
+
+// The outgoing pane keeps its own view until the transition finishes.
+export function PlannerWorkspace({ view }: { view: PlannerView }) {
   const projects = useWorkbench((s) => s.projects)
   const calendarDate = useWorkbench((s) => s.calendarDate)
   const focusCapture = useWorkbench((s) => s.focusCapture)
@@ -40,12 +75,13 @@ export function PlannerWorkspace() {
   const [focusScope, setFocusScope] = useState<'today' | 'tomorrow' | 'due' | 'overdue' | null>(null)
   const [newProject, setNewProject] = useState(false)
   const [managedProjectId, setManagedProjectId] = useState<string | null>(null)
-  const [todayLayout, setTodayLayout] = useState<'list' | 'schedule'>('list')
+  const [todayLayout, setTodayLayout] = useState<'list' | 'schedule' | 'cards'>('list')
+  const [highlighted, setHighlighted] = useState<string | null>(null)
   const plannerDisplay = useInterface((state) => state.preferences.plannerDisplay)
   const setPlannerDisplay = useInterface((state) => state.update)
   const capture = useRef<QuickCaptureHandle>(null)
   const tasks = useTasks(),
-    now = useClock(),
+    now = useClock(view === 'today' ? 'minute' : 'day'),
     today = dateKey(now)
   const tomorrowDate = new Date(now)
   tomorrowDate.setDate(tomorrowDate.getDate() + 1)
@@ -53,19 +89,22 @@ export function PlannerWorkspace() {
   const weekDate = new Date(now)
   weekDate.setDate(weekDate.getDate() + 7)
   const nextWeek = dateKey(weekDate)
-  const plan = todayPlan(tasks, today)
+  const plan = useMemo(() => todayPlan(view === 'today' ? tasks : [], today), [tasks, today, view])
+  const feedback = useDayCompletion(plan.completed)
+  const needle = query.toLowerCase()
   const matchesQuery = (task: (typeof tasks)[number]) =>
-    `${task.title} ${task.description}`.toLowerCase().includes(query.toLowerCase())
+    !needle || `${task.title} ${task.description}`.toLowerCase().includes(needle)
   const overdue = sortTasks(plan.overdue.filter(matchesQuery), 'scheduled')
   const todayScheduled = sortTasks(plan.scheduled.filter(matchesQuery), 'scheduled')
   const todayDueOnly = sortTasks(plan.dueOnly.filter(matchesQuery), 'manual')
   const todayCompleted = sortTasks(plan.completed.filter(matchesQuery), 'manual')
-  const todayHasWork = plan.scheduled.length + plan.dueOnly.length + plan.completed.length + plan.overdue.length > 0
+  const dayTotal = plan.scheduled.length + plan.dueOnly.length + plan.completed.length
+  const todayHasWork = dayTotal + plan.overdue.length > 0
   const title = plannerViews.find((v) => v.id === view)?.label ?? '全部任务'
   const noteView = view === 'all' && plannerDisplay === 'notes'
   const selectedTasks = view === 'today'
     ? [...plan.scheduled, ...plan.dueOnly, ...plan.completed]
-    : selectTasks(tasks, view, today, null)
+    : view === 'calendar' ? [] : view === 'all' ? tasks : selectTasks(tasks, view, today, null)
   const filtered = selectedTasks.filter(
     (t) =>
       matchesQuery(t) &&
@@ -74,13 +113,20 @@ export function PlannerWorkspace() {
         statusFilter === 'all' ||
         (statusFilter === 'completed' ? t.status === 'completed' : t.status !== 'completed'))
   )
-  const sorted = sortTasks(filtered, sort)
-  const activeCount = tasks.filter((task) => task.status !== 'completed').length
-  const completedCount = tasks.length - activeCount
-  const overdueCount = tasks.filter((task) => isOverdueTask(task, today)).length
-  const todayCount = tasks.filter((task) => task.status !== 'completed' && (!task.deferredUntil || task.deferredUntil <= today) && (task.scheduledDate === today || task.dueDate === today)).length
-  const tomorrowCount = tasks.filter((task) => task.status !== 'completed' && (!task.deferredUntil || task.deferredUntil <= tomorrow) && (task.scheduledDate === tomorrow || task.dueDate === tomorrow)).length
-  const dueSoonCount = tasks.filter((task) => task.status !== 'completed' && !!task.dueDate && task.dueDate >= today && task.dueDate <= nextWeek).length
+  const sorted = view === 'today' ? filtered : sortTasks(filtered, sort)
+  const { activeCount, completedCount, overdueCount, todayCount, tomorrowCount, dueSoonCount } = useMemo(() => {
+    const counts = { activeCount: 0, completedCount: 0, overdueCount: 0, todayCount: 0, tomorrowCount: 0, dueSoonCount: 0 }
+    if (view !== 'all') return counts
+    for (const task of tasks) {
+      if (task.status === 'completed') { counts.completedCount++; continue }
+      counts.activeCount++
+      if (isOverdueTask(task, today)) counts.overdueCount++
+      if ((!task.deferredUntil || task.deferredUntil <= today) && (task.scheduledDate === today || task.dueDate === today)) counts.todayCount++
+      if ((!task.deferredUntil || task.deferredUntil <= tomorrow) && (task.scheduledDate === tomorrow || task.dueDate === tomorrow)) counts.tomorrowCount++
+      if (task.dueDate && task.dueDate >= today && task.dueDate <= nextWeek) counts.dueSoonCount++
+    }
+    return counts
+  }, [tasks, view, today, tomorrow, nextWeek])
   const anytime = todayScheduled.filter((task) => !task.startTime)
   const scheduled = todayScheduled.filter((task) => !!task.startTime)
   const defaults = {
@@ -99,27 +145,28 @@ export function PlannerWorkspace() {
           ? '暂时没有未来任务。'
           : '这里还没有任务。'
   return (
-    <main className="planner-workspace">
+    <main className="planner-workspace" data-planner-view={view}>
       <header className="workspace-header">
         <div>
-          
           <div className="heading-line">
             <h1>{title}</h1>
+            {view==='today'&&<DesktopEnglish day={today}/>}
           </div>
-          {view === 'today' && <p>{formatDate(now)}</p>}
+          {view === 'today' && <p><time dateTime={today}>{formatDate(now)}</time></p>}
         </div>
+        <DeskCompanion section="planner" done={plan.completed.length} total={dayTotal} />
+        {view === 'today' && todayHasWork && <DayProgress plan={plan} total={dayTotal} />}
+        {view === 'today' && <DaySpectrum tasks={selectedTasks} day={today} projects={projects}
+          clock={now.toTimeString().slice(0, 5)} point={highlighted} setPoint={setHighlighted} />}
+        {view === 'all' && (
+          <div className="all-task-counts">
+            <span><strong>{activeCount}</strong> 待推进</span>
+            <span><strong>{completedCount}</strong> 已完成</span>
+          </div>
+        )}
       </header>
-      <div className="workspace-body">
-        {view === 'all' && <ImportantCountdowns />}
-        {view === 'all' && <section className="all-task-overview" aria-label="任务概览">
-          <div className="all-task-counts"><span><strong>{activeCount}</strong> 待推进</span><span><strong>{completedCount}</strong> 已完成</span></div>
-          <div className="all-task-focus"><strong>接下来关注</strong><div>
-            {overdueCount > 0 && <button className="focus-overdue" aria-pressed={focusScope === 'overdue'} onClick={() => setFocusScope(focusScope === 'overdue' ? null : 'overdue')}><span>逾期</span><small>{overdueCount} 项</small></button>}
-            <button className="focus-today" aria-pressed={focusScope === 'today'} onClick={() => setFocusScope(focusScope === 'today' ? null : 'today')}><span>今天</span><small>{todayCount} 项</small></button>
-            <button className="focus-tomorrow" aria-pressed={focusScope === 'tomorrow'} onClick={() => setFocusScope(focusScope === 'tomorrow' ? null : 'tomorrow')}><span>明天</span><small>{tomorrowCount} 项</small></button>
-            <button className="focus-due" aria-pressed={focusScope === 'due'} onClick={() => setFocusScope(focusScope === 'due' ? null : 'due')}><span>七日内截止</span><small>{dueSoonCount} 项</small></button>
-          </div>{focusScope && <button className="focus-clear" onClick={() => setFocusScope(null)}>清除聚焦</button>}</div>
-        </section>}
+      <div className="workspace-body" onClickCapture={view === 'today' ? feedback.capture : undefined}>
+        {view === 'today' && <span className="day-check-mark" ref={feedback.mark} aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
         <QuickCapture
           ref={capture}
           defaults={defaults}
@@ -133,6 +180,15 @@ export function PlannerWorkspace() {
                   : '未安排日期'
           }
         />
+        {view === 'all' && <ImportantCountdowns />}
+        {view === 'all' && <section className="all-task-overview" aria-label="任务概览">
+          <div className="all-task-focus"><strong>接下来关注</strong><div>
+            {overdueCount > 0 && <button className="focus-overdue" aria-pressed={focusScope === 'overdue'} onClick={() => setFocusScope(focusScope === 'overdue' ? null : 'overdue')}><span>逾期</span><small>{overdueCount} 项</small></button>}
+            <button className="focus-today" aria-pressed={focusScope === 'today'} onClick={() => setFocusScope(focusScope === 'today' ? null : 'today')}><span>今天</span><small>{todayCount} 项</small></button>
+            <button className="focus-tomorrow" aria-pressed={focusScope === 'tomorrow'} onClick={() => setFocusScope(focusScope === 'tomorrow' ? null : 'tomorrow')}><span>明天</span><small>{tomorrowCount} 项</small></button>
+            <button className="focus-due" aria-pressed={focusScope === 'due'} onClick={() => setFocusScope(focusScope === 'due' ? null : 'due')}><span>七日内截止</span><small>{dueSoonCount} 项</small></button>
+          </div>{focusScope && <button className="focus-clear" onClick={() => setFocusScope(null)}>清除聚焦</button>}</div>
+        </section>}
         {view === 'today' && overdue.length > 0 && (
           <section className="overdue-panel" aria-labelledby="overdue-heading">
             <div className="overdue-heading"><div><CalendarClock size={17} /><h2 id="overdue-heading">逾期待处理</h2><span>{overdue.length}</span></div></div>
@@ -148,7 +204,6 @@ export function PlannerWorkspace() {
             </div>
           </section>
         )}
-        {view === 'today' && todayHasWork && <div className="today-scope-summary" aria-label="今日计划概览"><span><strong>{plan.scheduled.length + plan.dueOnly.length + plan.completed.length}</strong> 今日任务</span>{plan.completed.length > 0 && <span><strong>{plan.completed.length}</strong> 已完成</span>}{plan.dueOnly.length > 0 && <span><strong>{plan.dueOnly.length}</strong> 仅今天截止</span>}{plan.overdue.length > 0 && <span><strong>{plan.overdue.length}</strong> 另有逾期</span>}</div>}
         {view === 'calendar' ? (
           <CalendarView tasks={tasks} />
         ) : (
@@ -159,12 +214,12 @@ export function PlannerWorkspace() {
               </span>}
               <div className="list-controls">
                 {view === 'today' && (
-                  <div className="plan-layout-switch" role="group" aria-label="今日计划布局">
+                  <SegmentedControl className="plan-layout-switch" label="今日计划布局" value={todayLayout}>
                     <button
                       aria-pressed={todayLayout === 'list'}
                       onClick={() => setTodayLayout('list')}
                     >
-                      <LayoutGrid size={14} />
+                      <List size={15} />
                       任务列表
                     </button>
                     <button
@@ -174,9 +229,12 @@ export function PlannerWorkspace() {
                       <Clock3 size={14} />
                       时间安排
                     </button>
-                  </div>
+                    <button aria-pressed={todayLayout === 'cards'} onClick={() => setTodayLayout('cards')}>
+                      <Layers3 size={15} />专注卡
+                    </button>
+                  </SegmentedControl>
                 )}
-                {view === 'all' && <div className="plan-layout-switch" role="group" aria-label="任务显示方式"><button aria-pressed={plannerDisplay === 'list'} onClick={() => void setPlannerDisplay({ plannerDisplay: 'list' })}><List size={14} />任务列表</button><button aria-pressed={plannerDisplay === 'notes'} onClick={() => void setPlannerDisplay({ plannerDisplay: 'notes' })}><LayoutGrid size={14} />项目卡片</button></div>}
+                {view === 'all' && <SegmentedControl className="plan-layout-switch" label="任务显示方式" value={plannerDisplay}><button aria-pressed={plannerDisplay === 'list'} onClick={() => void setPlannerDisplay({ plannerDisplay: 'list' })}><List size={14} />任务列表</button><button aria-pressed={plannerDisplay === 'notes'} onClick={() => void setPlannerDisplay({ plannerDisplay: 'notes' })}><LayoutGrid size={14} />项目卡片</button></SegmentedControl>}
                 {view === 'all' && (
                   <select
                     className="task-status-filter"
@@ -234,15 +292,19 @@ export function PlannerWorkspace() {
                 {todayLayout === 'list' && todayScheduled.length > 0 && (
                   <section className="task-section today-task-section">
                     <div className="section-heading"><h2>今天要做 <span>{todayScheduled.length}</span></h2></div>
-                    <TaskList tasks={todayScheduled} />
+                    <TaskList tasks={todayScheduled} timeline={{clock:now.toTimeString().slice(0, 5), highlighted}} />
                   </section>
                 )}
                 {todayLayout === 'schedule' && todayScheduled.length > 0 && <>
                   {anytime.length > 0 && <section className="task-section today-task-section"><div className="section-heading"><h2>未指定时间 <span>{anytime.length}</span></h2></div><TaskList tasks={anytime} /></section>}
                   {scheduled.length > 0 && <section className="task-section today-task-section"><div className="section-heading"><h2>时间安排 <span>{scheduled.length}</span></h2></div><ScheduleGrid dates={[now]} tasks={scheduled} compact /></section>}
                 </>}
-                {todayDueOnly.length > 0 && <section className="task-section today-task-section"><div className="section-heading"><h2>今天截止，尚未安排到今天 <span>{todayDueOnly.length}</span></h2></div><TaskList tasks={todayDueOnly} showDate /></section>}
-                {todayCompleted.length > 0 && <details className="today-collapsible"><summary>已完成 <strong>{todayCompleted.length}</strong></summary><TaskList tasks={todayCompleted} showDate /></details>}
+                {todayLayout === 'cards' ? <FocusDeck key={today} tasks={[...todayScheduled, ...todayDueOnly, ...todayCompleted]}
+                  projects={projects} day={today} inspect={task => useWorkbench.getState().selectTask(task.id)}
+                  complete={task => useWorkbench.getState().completeTask(task.id)} /> : <>
+                  {todayDueOnly.length > 0 && <section className="task-section today-task-section"><div className="section-heading"><h2>今天截止，尚未安排到今天 <span>{todayDueOnly.length}</span></h2></div><TaskList tasks={todayDueOnly} showDate /></section>}
+                  {todayCompleted.length > 0 && <details className="today-collapsible"><summary><ChevronRight size={16} />已完成 <strong>{todayCompleted.length}</strong></summary><TaskList tasks={todayCompleted} showDate /></details>}
+                </>}
               </>
             ) : noteView ? (
               <PlanNoteBoard

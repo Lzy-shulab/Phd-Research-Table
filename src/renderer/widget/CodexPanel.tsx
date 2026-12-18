@@ -6,7 +6,6 @@ import { PanelFooter } from './PanelFooter'
 import { DesktopDisclosure } from './DesktopDisclosure'
 import { ProgressRing } from './ProgressRing'
 import { unwrap } from './api'
-import './codex-usage.css'
 
 const dateTime = (value: number) => new Date(value).toLocaleString('zh-CN', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false })
 

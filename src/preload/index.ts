@@ -9,6 +9,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // The renderer gets a fixed capability list, never ipcRenderer or a generic invoke.
 const api: WorkbenchApi = {
+  cloudSyncStatus: () => ipcRenderer.invoke('cloud:status'),
+  englishProgress: () => ipcRenderer.invoke('english:progress'),
+  englishAudio: text => ipcRenderer.invoke('english:audio', text),
+  saveEnglishProgress: (value,original) => ipcRenderer.invoke('english:save',value,original),
+  cloudSyncLogin: input => ipcRenderer.invoke('cloud:login', input),
+  cloudSyncLogout: () => ipcRenderer.invoke('cloud:logout'),
+  cloudSyncNow: () => ipcRenderer.invoke('cloud:sync'),
+  cloudSyncEnabled: enabled => ipcRenderer.invoke('cloud:enabled', enabled),
+  mobileChatEnabled: enabled => ipcRenderer.invoke('cloud:mobile-chat', enabled),
+  cloudSyncResolve: (key, choice) => ipcRenderer.invoke('cloud:resolve', key, choice),
+  onCloudSyncChanged: handler => { const listener = (_event: Electron.IpcRendererEvent, status: import('../shared/cloud-sync').SyncStatus) => handler(status); ipcRenderer.on('cloud:changed', listener); return () => ipcRenderer.removeListener('cloud:changed', listener) },
   openDesktopPanel: panel => ipcRenderer.invoke('widget:panel', panel),
   acknowledgeDesktopNotice: id => ipcRenderer.invoke('widget:acknowledge', id),
   saveGpuLogin: input => ipcRenderer.invoke('gpu:login', input),
@@ -39,6 +50,8 @@ const api: WorkbenchApi = {
   onOpenDesktopPaper: handler => { const listener = (_event: Electron.IpcRendererEvent, paper: {id: string;variant: import('../shared/types').PaperVariant}) => handler(paper); ipcRenderer.on('desktop:open-paper', listener); return () => ipcRenderer.removeListener('desktop:open-paper', listener) },
   onDesktopPanelShown: handler => { const listener = () => handler(); ipcRenderer.on('desktop:panel-shown', listener); return () => ipcRenderer.removeListener('desktop:panel-shown', listener) },
   setRevisionCompleted: (id, completed) => ipcRenderer.invoke('submission:revision-completed', id, completed),
+  setReviewCompleted: (id, reviewId, completed) => ipcRenderer.invoke('submission:review-completed', id, reviewId, completed),
+  exportResponseLetter: (id) => ipcRenderer.invoke('review:export-letter', id),
   desktopTasks: () => ipcRenderer.invoke('desktop:tasks'),
   onTasksChanged: handler => {
     const listener = () => handler()
@@ -50,7 +63,12 @@ const api: WorkbenchApi = {
   updateWidgetPreferences: patch => ipcRenderer.invoke('widget:preferences', patch),
   showWidget: () => ipcRenderer.invoke('widget:show'),
   hideWidget: () => ipcRenderer.invoke('widget:hide'),
-  openWorkbench: () => ipcRenderer.invoke('widget:open-main'),
+  openWorkbench: section => ipcRenderer.invoke('widget:open-main', section),
+  onOpenXiaoyan: handler => {
+    const listener = () => handler()
+    ipcRenderer.on('xiaoyan:open', listener)
+    return () => ipcRenderer.removeListener('xiaoyan:open', listener)
+  },
   setWidgetCompact: compact => ipcRenderer.invoke('widget:compact', compact),
   widgetWeather: force => ipcRenderer.invoke('widget:weather', force),
   searchWidgetCities: query => ipcRenderer.invoke('widget:city-search', query),
@@ -95,16 +113,28 @@ const api: WorkbenchApi = {
   testAssistant: () => ipcRenderer.invoke('assistant:test'),
   planWithAssistant: (input) => ipcRenderer.invoke('assistant:plan', input),
   interfacePreferences: () => ipcRenderer.invoke('interface:snapshot'),
+  motionPreference: () => ipcRenderer.invoke('interface:motion'),
+  setMotionPreference: value => ipcRenderer.invoke('interface:motion-set', value),
+  onMotionPreferenceChanged: handler => {
+    const listener = (_event: Electron.IpcRendererEvent, value: import('../shared/interface').MotionPreference) => handler(value)
+    ipcRenderer.on('interface:motion-changed', listener)
+    return () => ipcRenderer.removeListener('interface:motion-changed', listener)
+  },
   updateInterfacePreferences: (patch) => ipcRenderer.invoke('interface:update', patch),
   uploadBackground: () => ipcRenderer.invoke('interface:upload'),
   dailyEncouragement: (retry) => ipcRenderer.invoke('encouragement:daily', retry),
   openEncouragementSource: () => ipcRenderer.invoke('encouragement:source'),
   onEncouragementChanged: (handler) => { const listener = () => handler(); ipcRenderer.on('encouragement:changed', listener); return () => { ipcRenderer.removeListener('encouragement:changed', listener) } },
   submissionsSnapshot: () => ipcRenderer.invoke('submissions:snapshot'),
-  createSubmission: (input) => ipcRenderer.invoke('submission:create', input),
-  updateSubmission: (id, input) => ipcRenderer.invoke('submission:update', id, input),
+  recognizeSubmission: id => ipcRenderer.invoke('submission:recognize', id),
+  createSubmission: (input, taskReviews) => ipcRenderer.invoke('submission:create', input, taskReviews),
+  updateSubmission: (id, input, taskReviews) => ipcRenderer.invoke('submission:update', id, input, taskReviews),
   updateSubmissionProgress: (id, patch) => ipcRenderer.invoke('submission:update-progress', id, patch),
   deleteSubmission: (id) => ipcRenderer.invoke('submission:delete', id),
+  saveSubmissionConnection: (id, input) => ipcRenderer.invoke('submission:connection-save', id, input),
+  refreshSubmissionStatus: id => ipcRenderer.invoke('submission:refresh-status', id),
+  openSubmissionWebsite: id => ipcRenderer.invoke('submission:website', id),
+  disconnectSubmissionWebsite: id => ipcRenderer.invoke('submission:disconnect', id),
   onSubmissionsChanged: (handler) => { const listener = () => handler(); ipcRenderer.on('submissions:changed', listener); return () => { ipcRenderer.removeListener('submissions:changed', listener) } },
   onOpenSubmissions: (handler) => { const listener = () => handler(); ipcRenderer.on('submission:open', listener); return () => { ipcRenderer.removeListener('submission:open', listener) } },
   enrichPaperMetadata: (id, input) => ipcRenderer.invoke('metadata:enrich', id, input),

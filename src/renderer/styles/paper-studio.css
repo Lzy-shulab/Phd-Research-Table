@@ -652,21 +652,6 @@
   z-index: 20;
 }
 .book-detail {
-  --text-primary: #332f28;
-  --text-secondary: #696254;
-  --text-muted: #81796b;
-  --surface-solid: #faf7ef;
-  --surface-primary: #faf7ef;
-  --surface-elevated: #faf7ef;
-  --surface-secondary: #eee8dc;
-  --surface-hover: #eee8dc;
-  --border: #d8d0bf;
-  --border-default: #d8d0bf;
-  --border-subtle: #e3dccd;
-  --accent: #496b60;
-  --accent-hover: #3d5b51;
-  --on-accent: #ffffff;
-  --accent-soft: #e4ece5;
   position: fixed;
   inset: 0;
   margin: auto;
@@ -675,7 +660,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid #c5bcaa;
-  border-bottom: 7px solid #d7cfbf;
   border-radius: 8px 13px 13px 8px;
   box-shadow:
     0 30px 110px #070c1866,
@@ -810,7 +794,7 @@
   margin-bottom: 18px;
 }
 .book-detail-title {
-  font-family: Georgia, 'Noto Serif SC', 'Source Han Serif SC', serif;
+  font-family: var(--font-title);
   font-size: 1.35rem;
   font-weight: 620;
   line-height: 1.5;

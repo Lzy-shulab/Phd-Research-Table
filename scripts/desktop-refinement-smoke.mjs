@@ -1,3 +1,4 @@
+import { expandRail } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs'
@@ -37,6 +38,10 @@ const pageWith = async text => {
   throw new Error(`Missing ${text}`)
 }
 const layout = async kind => {
+  await panel.waitForFunction(() => {
+    const route=document.querySelector('.desktop-route'),content=document.querySelector('.desktop-panel')
+    return route && content && !route.dataset.routing && !route.style.transform && !content.style.transform && !content.style.filter
+  })
   await panel.waitForTimeout(450)
   const result = await panel.evaluate(() => {
     const rect = selector => { const value = document.querySelector(selector).getBoundingClientRect(); return { top: value.top, bottom: value.bottom, left: value.left, right: value.right } }
@@ -48,7 +53,7 @@ const layout = async kind => {
   assert.ok(result.footer.bottom <= result.height + 1)
   assert.ok(result.footer.right <= result.width + 1)
   layouts.push({ kind, ...result })
-  await panel.screenshot({ path: join(output, `${kind}.png`), scale: 'css' })
+  await panel.screenshot({ path: join(output, `${kind}.png`), scale: 'css', animations:'disabled' })
 }
 function pdf(label) {
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>']
@@ -80,6 +85,7 @@ try {
   const preferences = unwrap(await panel.evaluate(() => window.workbench.widgetSnapshot())).preferences
   assert.equal(preferences.railOrder[0], 'reading')
   assert.deepEqual(preferences.hiddenPanels, ['gpu', 'codex'])
+  await expandRail(rail)
   assert.deepEqual(await rail.locator('#rail-shortcuts button:visible').evaluateAll(buttons => buttons.map(button => button.dataset.panel)), ['reading', 'checkin', 'tasks', 'submissions'])
   await layout('more-manage')
   await rail.screenshot({ path: join(output, 'rail.png'), scale: 'css' })
@@ -90,7 +96,7 @@ try {
   pass('ordering and visibility update the rail; hidden quota remains reachable through the context menu')
 
   unwrap(await rail.evaluate(() => window.workbench.openWorkbench()))
-  const main = await pageWith('index.html')
+  let main = await pageWith('index.html')
   await main.getByRole('heading', { name: '今日计划', exact: true }).waitFor()
   const boot = unwrap(await main.evaluate(() => window.workbench.bootstrap()))
   assert.ok(resolve(boot.databasePath).startsWith(profile + '\\'))
@@ -124,6 +130,10 @@ try {
   await panel.getByLabel('任务所属项目', { exact: true }).selectOption(first.id)
   await panel.getByText('融合实验 1', { exact: true }).waitFor()
   assert.equal(await panel.getByText('写作讨论提纲', { exact: true }).count(), 0)
+  await panel.waitForFunction(() => {
+    const route=document.querySelector('.desktop-route'),content=document.querySelector('.desktop-panel')
+    return route && content && !route.dataset.routing && !route.style.transform && !content.style.transform
+  })
   const beforeScroll = await panel.locator('.desktop-panel-footer').boundingBox()
   await panel.locator('.desktop-list').evaluate(element => { element.scrollTop = element.scrollHeight })
   assert.deepEqual(await panel.locator('.desktop-panel-footer').boundingBox(), beforeScroll)
@@ -158,6 +168,7 @@ try {
   await panel.getByRole('button', { name: '遥感论文', exact: true }).click()
   await panel.getByRole('button', { name: '收起目录', exact: true }).click()
   await panel.getByRole('button', { name: '高光谱图像融合方法', exact: true }).click()
+  main = await pageWith('index.html')
   await main.getByLabel('文献页码', { exact: true }).waitFor()
   await main.locator('.pdf-page[data-rendered=true]').waitFor()
   await main.getByLabel('文献页码', { exact: true }).fill('3')
@@ -169,6 +180,7 @@ try {
   await panel.getByText('中英对照 · 第 3 页', { exact: true }).waitFor()
   await layout('reading-resume')
   await panel.getByRole('button', { name: '继续上次阅读', exact: true }).click()
+  main = await pageWith('index.html')
   await main.getByLabel('文献页码', { exact: true }).waitFor()
   assert.equal(await main.getByLabel('文献页码', { exact: true }).inputValue(), '3')
   assert.equal(await main.getByRole('button', { name: '中英对照', exact: true }).getAttribute('aria-pressed'), 'true')

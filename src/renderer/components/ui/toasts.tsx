@@ -2,7 +2,8 @@ import { AlertCircle, Info, X } from 'lucide-react'
 import { useWorkbench } from '../../stores/workbench'
 import { Button } from './button'
 import { useEffect } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { settleSpring } from '../../lib/motion'
 function ToastItem({ notice, dismiss }: { notice: { id: number; message: string; kind: 'error' | 'info' }; dismiss: (id: number) => void }) {
   const reduced = useReducedMotion()

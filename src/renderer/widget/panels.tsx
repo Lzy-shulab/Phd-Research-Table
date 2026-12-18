@@ -1,12 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Briefcase as BriefcaseBusiness, Check, CaretDown as ChevronDown, CaretRight as ChevronRight, Coffee, Drop as Droplet, EyeSlash as EyeOff, MapPin, Monitor, PencilSimple as Pencil, PushPin as Pin, Rocket, FloppyDisk as Save, CornersOut as Scan, MagnifyingGlass as Search, Trash as Trash2, X } from '@phosphor-icons/react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { ArrowLeft, ArrowUpRight, SquaresFour, Briefcase as BriefcaseBusiness, Check, CaretDown as ChevronDown, CaretRight as ChevronRight, Coffee, Drop as Droplet, EyeSlash as EyeOff, MapPin, Monitor, PencilSimple as Pencil, PushPin as Pin, Rocket, FloppyDisk as Save, CornersOut as Scan, MagnifyingGlass as Search, Trash as Trash2 } from '@phosphor-icons/react'
 import type { CheckinEntry, CheckinAbsenceEntry, CheckinAbsenceKind, ReportSnapshot } from '../../shared/reports'
 import { checkinAbsenceLabels } from '../../shared/reports'
 import { checkinDuration, checkinDayParts, checkinInputSchema, checkinStartSchema, checkinAbsenceInputSchema, rangeDays, suggestedCheckinEnd, isOpenCheckin } from '../../domain/reports'
 import { widgetAttendanceDays, widgetDuration, type widgetStatistics } from '../../domain/widget'
 import { localDay } from '../../shared/arxiv'
-import { widgetThemes, widgetThemeLabels, type WidgetCity, type WidgetPreferencesPatch, type WidgetSnapshot } from '../../shared/widget'
+import { widgetBackgrounds, widgetThemeLabels, type WidgetCity, type WidgetPreferencesPatch, type WidgetSnapshot } from '../../shared/widget'
 import { unwrap } from './api'
+import { navigateSegments } from '../lib/segment-keys'
+import { useSlidingMarker } from '../hooks/use-sliding-marker'
 import { WidgetDateField, WidgetTimeField } from './fields'
 
 const message = (error: unknown) => error instanceof Error ? error.message : '操作未完成，请重试。'
@@ -16,49 +18,20 @@ function AttendanceDuration({ minutes }: { minutes: number }) {
     <span key={index} className={/^\d+$/.test(part) ? 'duration-number' : 'duration-unit'}>{part}</span>)}</span>
 }
 
-export function WidgetSheet({ page, title, close, back, backLabel, children }: { page: string; title: string; close: () => void; back: () => void; backLabel: string; children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null)
-  const goBack = useRef(back)
-  goBack.current = back
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    ref.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); goBack.current() }
-      if (event.key !== 'Tab') return
-      const items = [...(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]') ?? [])].filter(item => item.getClientRects().length)
-      const first = items[0], last = items.at(-1)
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus({ preventScroll: true }) }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus({ preventScroll: true }) }
-    }
-    document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('keydown', key); previous?.focus({ preventScroll: true }) }
-  }, [])
-  useLayoutEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const content = ref.current?.querySelector('.widget-sheet-content')
-    const animation = content?.animate([{ opacity: .55, transform: 'translateX(8px)' }, { opacity: 1, transform: 'translateX(0)' }],
-      { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' })
-    return () => animation?.cancel()
-  }, [title])
-  return <section ref={ref} role="dialog" aria-modal="true" className={`widget-sheet page-${page}`} aria-label={title}>
-    <header><button className="widget-icon-button" aria-label={backLabel} onClick={back}><ArrowLeft size={24} strokeWidth={1.6} /></button><h2>{title}</h2><button className="widget-icon-button" aria-label="关闭面板" onClick={close}><X size={23} strokeWidth={1.6} /></button></header>
-    <div className="widget-sheet-content">{children}</div>
-  </section>
-}
-
 export function AttendancePanel({ snapshot, period, statistics, today, month, changeMonth, scrollTop, onScroll, changePeriod, changeWeek, currentWeek, editDay }: {
   snapshot: ReportSnapshot; period: 'week' | 'month'; statistics: ReturnType<typeof widgetStatistics>['week']; today: string
   scrollTop: number; onScroll: (value: number) => void; changePeriod: (period: 'week' | 'month') => void; editDay: (date: string) => void
   month: string; changeMonth: (month: string) => void; changeWeek: (days: number) => void; currentWeek: boolean
 }) {
+  const marker = useSlidingMarker(period)
   const { start, end } = statistics.range
   const rows = useMemo(() => widgetAttendanceDays(snapshot, { start, end }, today), [snapshot, start, end, today])
   const list = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => { if (list.current) list.current.scrollTop = scrollTop }, [scrollTop])
+  useLayoutEffect(() => { if (list.current) list.current.scrollTop = scrollTop }, [scrollTop, start, end])
   const shortDate = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日`
   return <section className={`widget-attendance is-${period}`} aria-label="逐日打卡明细">
-    <div className="widget-period-tabs" aria-label="打卡周期">
+    <div className="widget-period-tabs" onKeyDown={navigateSegments} aria-label="打卡周期" role="group">
+      <span ref={marker} className="desktop-tab-indicator" aria-hidden="true" />
       <button aria-pressed={period === 'week'} onClick={() => changePeriod('week')}>本周</button>
       <button aria-pressed={period === 'month'} onClick={() => changePeriod('month')}>本月</button>
     </div>
@@ -66,11 +39,11 @@ export function AttendancePanel({ snapshot, period, statistics, today, month, ch
       <input type="month" aria-label="选择打卡月份" value={month} onClick={event => event.currentTarget.showPicker()} onChange={event => { if (/^\d{4}-\d{2}$/.test(event.target.value)) changeMonth(event.target.value) }} /></label>
       : <div className="widget-week-picker"><button aria-label="查看上一周" onClick={() => changeWeek(-7)}><ArrowLeft size={19} /></button><span>{shortDate(statistics.range.start)} — {shortDate(statistics.range.end)}</span><button aria-label="查看下一周" disabled={currentWeek} onClick={() => changeWeek(7)}><ChevronRight size={19} /></button></div>}
       <strong><AttendanceDuration minutes={statistics.minutes} /><small>累计时长</small></strong></div>
-    <div className="widget-attendance-table" role="table" aria-label={`${period === 'week' ? currentWeek ? '本周' : '所选周' : '本月'}每日打卡`}>
+    <div key={period} className="widget-attendance-table" role="table" aria-label={`${period === 'week' ? currentWeek ? '本周' : '所选周' : '本月'}每日打卡`}>
       <div className="widget-attendance-columns" role="row"><span role="columnheader">日期</span><span role="columnheader">开始 — 结束</span><span role="columnheader">时长</span></div>
       <div ref={list} className="widget-attendance-list" tabIndex={0} aria-label="滚动查看每天打卡" onScroll={event => onScroll(event.currentTarget.scrollTop)}>
         {rows.map(row => <div className={`widget-attendance-row ${row.isToday ? 'is-today' : ''}`} role="row" key={row.date} data-date={row.date}>
-          <div role="cell" className="widget-attendance-date"><button aria-label={`编辑 ${row.date} 打卡`} onClick={() => editDay(row.date)}>
+          <div role="cell" className="widget-attendance-date"><button data-sheet-link={row.date} aria-label={`编辑 ${row.date} 打卡`} onClick={() => editDay(row.date)}>
             <strong>{Number(row.date.slice(5, 7))}.{row.date.slice(8)}</strong>
             <span>{row.isToday ? '今天' : new Date(`${row.date}T12:00:00`).toLocaleDateString('zh-CN', { weekday: 'short' })}</span></button></div>
           <div role="cell" className="widget-attendance-times">{row.segments.map(segment => <span key={segment.id} title={segment.continuesFromPreviousDay ? '从前一天延续，显示当天部分' : segment.continuesToNextDay ? '延续至次日，显示当天部分' : undefined}>
@@ -89,6 +62,7 @@ export function CheckinPanel({ snapshot, reload, initialDate, initialEntry }: { 
   const [startTime, setStart] = useState(initialEntry?.startTime ?? ''), [endTime, setEnd] = useState(initialEntry ? new Date().toTimeString().slice(0, 5) : '')
   const [reminderEnabled, setReminder] = useState(true)
   const [backfill, setBackfill] = useState(Boolean(initialDate && initialDate < localDay()))
+  const marker = useSlidingMarker(backfill ? 'history' : 'live')
   const [endsNextDay, setNextDay] = useState(Boolean(initialEntry && initialEntry.date < localDay())), [notes, setNotes] = useState(initialEntry?.notes ?? '')
   const [editing, setEditing] = useState<CheckinEntry | undefined>(initialEntry), [deleting, setDeleting] = useState('')
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [saved, setSaved] = useState('')
@@ -118,7 +92,7 @@ export function CheckinPanel({ snapshot, reload, initialDate, initialEntry }: { 
         await reload(); clear(); setSaved(finishing ? '打卡已结束' : enteringEnd ? '已保存' : '已开始打卡')
       }).catch(error => setError(message(error))).finally(() => setBusy(false))
     }}>
-      {!editing && <div className="widget-checkin-options"><button type="button" className="widget-text-button" aria-pressed={!backfill} onClick={() => { setBackfill(false); setError('') }}>实时打卡</button><button type="button" className="widget-text-button" aria-pressed={backfill} onClick={() => { setBackfill(true); setError('') }}>补录时段</button></div>}
+      <div hidden={!!editing} className="widget-checkin-options" onKeyDown={navigateSegments} role="group" aria-label="打卡方式"><span ref={marker} className="desktop-tab-indicator" aria-hidden="true" /><button type="button" className="widget-text-button" aria-pressed={!backfill} onClick={() => { setBackfill(false); setError('') }}>实时打卡</button><button type="button" className="widget-text-button" aria-pressed={backfill} onClick={() => { setBackfill(true); setError('') }}>补录时段</button></div>
       <label className="widget-date-field">日期<WidgetDateField aria-label="打卡日期" required value={date} disabled={busy} onChange={event => { setDate(event.target.value); setSaved('') }} /></label>
       <div className="widget-form-pair">
         <label>开始时间<WidgetTimeField aria-label="开始时间" required value={startTime} disabled={busy} onChange={event => setStart(event.target.value)} /></label>
@@ -237,8 +211,8 @@ export function PreferencesPanel({ snapshot, update, openCity }: {
     <fieldset className="widget-theme-picker" disabled={busy}>
       <legend>背景颜色</legend>
       <div className="widget-theme-options">
-        {widgetThemes.map(theme => <label className="widget-theme-option" key={theme} data-widget-theme={theme}>
-          <input type="radio" name="widget-theme" checked={snapshot.preferences.theme === theme} onChange={() => save({ theme })} />
+        {widgetBackgrounds.map(theme => <label className="widget-theme-option" key={theme} data-widget-theme={theme}>
+          <input type="radio" name="widget-theme" checked={(snapshot.preferences.theme === 'midnight' ? 'midnight' : 'graphite') === theme} onChange={() => save({ theme })} />
           <span>{widgetThemeLabels[theme]}</span>
           <span className="widget-theme-swatches" aria-hidden="true"><i/><i/><i/></span>
         </label>)}
@@ -259,9 +233,11 @@ export function PreferencesPanel({ snapshot, update, openCity }: {
     <section className="widget-settings-group" aria-label="行为"><h3>行为</h3>
     <label className="widget-switch"><span><Rocket size={22} strokeWidth={1.6} aria-hidden="true" />开机启动面板</span><input type="checkbox" role="switch" checked={snapshot.preferences.openAtLogin} disabled={busy} onChange={event => save({ openAtLogin: event.target.checked })} /></label>
     <label className="widget-switch"><span><Pin size={17} aria-hidden="true" />始终置顶</span><input type="checkbox" role="switch" checked={snapshot.preferences.alwaysOnTop} disabled={busy} onChange={event => save({ alwaysOnTop: event.target.checked })} /></label></section>
-    <button className="widget-setting-action" onClick={openCity}><MapPin size={17} aria-hidden="true" />天气城市<span>{snapshot.preferences.city?.name ?? '未设置'}</span><ChevronRight size={15} aria-hidden="true" /></button>
-    <button className="widget-setting-action" onClick={() => { void window.workbench.openWorkbench().then(unwrap).catch(error => setError(message(error))) }}><ArrowUpRight size={22} aria-hidden="true" />打开 PhD 工作台<ArrowUpRight className="widget-setting-trailing" size={21} aria-hidden="true" /></button>
-    <button className="widget-setting-action" onClick={() => { void window.workbench.hideWidget().then(unwrap).catch(error => setError(message(error))) }}><EyeOff size={22} aria-hidden="true" />暂时隐藏面板<ChevronRight className="widget-setting-trailing" size={21} aria-hidden="true" /></button>
+    <section className="widget-settings-group widget-links" aria-label="常用操作">
+      <button className="widget-setting-action" data-sheet-link="city" onClick={openCity}><MapPin size={17} aria-hidden="true" />天气城市<span>{snapshot.preferences.city?.name ?? '未设置'}</span><ChevronRight size={15} aria-hidden="true" /></button>
+      <button className="widget-setting-action" onClick={() => { void window.workbench.openWorkbench().then(unwrap).catch(error => setError(message(error))) }}><SquaresFour size={22} aria-hidden="true" />打开 PhD 工作台<ArrowUpRight className="widget-setting-trailing" size={21} aria-hidden="true" /></button>
+      <button className="widget-setting-action" onClick={() => { void window.workbench.hideWidget().then(unwrap).catch(error => setError(message(error))) }}><EyeOff size={22} aria-hidden="true" />暂时隐藏面板<ChevronRight className="widget-setting-trailing" size={21} aria-hidden="true" /></button>
+    </section>
     {snapshot.startupError && <p className="widget-error" role="alert">{snapshot.startupError}</p>}
     {error && <p className="widget-error" role="alert">{error}</p>}
   </div>

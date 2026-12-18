@@ -1,14 +1,16 @@
 import { execFile } from 'node:child_process'
 import { cpolarSshHost } from '../../domain/cpolar-ssh'
 
-// Reuse the running collector's program/config, without reading its credentials
-// into the desktop process or changing the collector's task history.
-const collect = `import json,pathlib,subprocess,sys
+// Reuse the running collector's program/config without reading its credentials
+// into the desktop process. A one-shot upload returns the same fresh snapshot,
+// then SIGUSR1 restarts the service's one-hour countdown without another upload.
+const collect = `import json,os,pathlib,signal,subprocess,sys
 pid=subprocess.check_output(['systemctl','--user','show','gpu-monitor.service','--value','-p','MainPID'],text=True).strip()
 args=pathlib.Path('/proc/'+pid+'/cmdline').read_bytes().decode().strip('\\0').split('\\0')
 program=next(arg for arg in args if arg.endswith('/collector.py'))
 config=args[args.index('--config')+1]
-result=subprocess.run([sys.executable,program,'--config',config,'--dry-run'],capture_output=True,text=True,timeout=20,check=True)
+result=subprocess.run([sys.executable,program,'--config',config,'--once','--print-result'],capture_output=True,text=True,timeout=40,check=True)
+os.kill(int(pid),signal.SIGUSR1)
 snapshot=json.loads(result.stdout)
 print(json.dumps(snapshot,ensure_ascii=False))
 `

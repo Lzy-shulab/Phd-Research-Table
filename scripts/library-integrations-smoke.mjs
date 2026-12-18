@@ -66,7 +66,7 @@ try {
   await page.locator('.paper-list-journal .journal-ranks').waitFor()
   assert.ok((await page.locator('.paper-list-journal .journal-ranks').innerText()).includes('JCR Q1'))
   await page.screenshot({ path: join(output, 'journal-list.png') })
-  await page.getByRole('button', { name: '卡片', exact: true }).click()
+  await page.getByRole('button', { name: '平铺', exact: true }).click()
   await page.locator('.paper-card-body > .journal-ranks').waitFor()
   await page.screenshot({ path: join(output, 'journal-card.png') })
   for (const width of [1600, 1100]) {

@@ -1,0 +1,344 @@
+/* Keep the face, the parked handle and the cursor target on the same spindle. */
+:root {
+  --dial-ink: light-dark(#131e36, #f5f8ff);
+  --dial-muted: light-dark(#415069, #c1cce2);
+  --dial-metal: light-dark(#425777, #c5d5f4);
+  --dial-rim: light-dark(#34456742, #d2deff38);
+  --dial-scale: 1;
+  --dial-rest: .15517;
+}
+.rail-dial {
+  position: absolute;
+  top: 50%;
+  margin-top: calc(-1 * var(--dial-radius));
+  right: 0;
+  width: var(--dial-radius);
+  height: calc(2 * var(--dial-radius));
+  overflow: clip;
+  border-radius: var(--dial-radius) 0 0 var(--dial-radius);
+  transform-origin: right center;
+  transform: scale(var(--dial-rest));
+  color: var(--dial-ink);
+  background:
+    linear-gradient(150deg, light-dark(#d5dfea, #202b42), light-dark(#fff, #424f68) 21%, transparent 38% 63%, light-dark(#d5dfef, #151c2a) 84%, light-dark(#f8fbff,#3a4558)),
+    light-dark(#e9eff8, #273143);
+  box-shadow:
+    inset 0 0 0 1px light-dark(#28345136, #d8e4ff66),
+    inset 1.5px 1px 1px 1px light-dark(#ffffffee, #ffffff24),
+    inset 0 0 0 4px light-dark(#fff5,#0d1a3029),
+    -1px 3px 5px -2px light-dark(#101d3a38, #0007),
+    -5px 8px 22px -5px light-dark(#10224743, #0009);
+  pointer-events: none;
+  transition: transform 235ms cubic-bezier(.36,0,.24,1);
+}
+[data-dial-open] .rail-dial {
+  pointer-events: auto;
+  transform: scale(var(--dial-scale));
+  transition: transform 355ms cubic-bezier(.21,.83,.23,1);
+  cursor: grab;
+}
+.rail-dial:focus { outline: none; }
+
+/* Below one alpha step at 8 bits. Fully transparent layers are culled before
+   painting, which otherwise leaves the first interaction to rasterize them. */
+.rail-dial[data-preparing] { overflow: visible; will-change: transform; }
+.rail-dial[data-preparing] .dial-ticks { will-change: transform; }
+.rail-dial[data-preparing] .dial-lens { transform: translateZ(0); }
+.rail-dial[data-preparing] .dial-glass {
+  transform-origin: right center;
+  transform: scale(calc(var(--dial-scale) / var(--dial-rest)));
+  will-change: transform, opacity;
+  animation: prepare-dial 115ms cubic-bezier(.21,.83,.23,1);
+}
+@keyframes prepare-dial { from { transform: scale(1); } }
+.rail-dial:is([data-primed],[data-opening]), .rail-dial:is([data-primed],[data-opening]) .dial-glass { will-change: transform,opacity; }
+.rail-dial:is([data-primed],[data-opening],[data-turning],[data-dragging]) .dial-ticks { will-change: transform; }
+.rail-dial:is([data-primed],[data-preparing]) .dial-glass {
+  visibility: visible;
+  opacity: .001;
+  transition: none;
+}
+
+/* Parked handle. The longer engraving remembers the last choice. */
+.dial-engraving {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 1px 0 0 var(--dial-rim), -2px 2px 9px -4px light-dark(#19254536, #0008);
+  transition: opacity 115ms 115ms;
+}
+.dial-engraving i {
+  position: absolute;
+  top: calc(50% - 1.5px);
+  right: 0;
+  width: 48px;
+  height: 3px;
+  transform-origin: right center;
+}
+.dial-engraving i::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 3px;
+  background: var(--feature-start);
+  border-radius: 2px;
+}
+.dial-engraving [data-pointed]::before { width: 10px; }
+[data-dial-open] .dial-engraving { opacity: 0; transition: opacity 75ms; }
+
+.dial-glass {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 115ms, visibility 115ms;
+}
+[data-dial-open] .dial-glass {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 200ms 36ms ease-out;
+}
+.dial-glass::before {
+  content: '';
+  position: absolute;
+  inset: 4.6% 0 4.6% 9.2%;
+  border-radius: 100% 0 0 100% / 50% 0 0 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 97% 39% at 85% 5%,light-dark(#badbffb5,#405891a8),transparent),
+    radial-gradient(ellipse 110% 37% at 30% 100%,light-dark(#d5ddffb3,#25376f80),transparent),
+    linear-gradient(127deg,light-dark(#fdfefe,#202b40),light-dark(#eef4ff,#141e33) 54%,light-dark(#f8faff,#172438));
+  box-shadow: inset 0 0 0 1px var(--dial-rim), inset 1px 3px 9px light-dark(#44558022,#0004), 0 1px 0 light-dark(#fff,#ffffff45);
+}
+/* A fixed index on the bezel. The moving scale passes through this line. */
+.dial-glass::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: calc(50% - 1.5px) auto auto 4px;
+  width: calc(9.2% - 7px);
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 1px 1px var(--edge-light);
+}
+#dial-horizon {
+  --disc: light-dark(#d57d12,#ffcf7a);
+  --snow: light-dark(#ffffffeb,#a8ccffb3);
+  color: light-dark(#5085c3,#9bc3fb);
+  position: absolute;
+  width: 252px;
+  height: 118px;
+  top: 34px;
+  right: 0;
+  pointer-events: none;
+  clip-path: circle(calc(var(--dial-radius) * .906) at 100% calc(var(--dial-radius) - 34px));
+  mask-image: linear-gradient(to right, transparent 13%, black 39%);
+}
+#dial-horizon[data-phase='night'] {
+  --disc: light-dark(#6157ad,#fff1ba);
+  color: light-dark(#7383bf,#abb5ff);
+}
+#dial-horizon[data-phase='twilight'] { --disc: light-dark(#ec6426,#ffb47b); color: light-dark(#9d7eae,#f0afac); }
+#dial-horizon[data-phase='night'] .horizon-day, #dial-horizon:not([data-phase='night']) .horizon-night { display: none; }
+.rail-dial[data-compact] #dial-horizon { top: 42px; width: 236px; clip-path: circle(271px at 100% 258px); }
+.dial-ticks {
+  height: 100%;
+  width: 200%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  stroke: var(--dial-metal);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.dial-time {
+  position: absolute;
+  top: 51px;
+  right: 26px;
+  text-align: right;
+  font-size: 36px;
+  font-weight: 500;
+  letter-spacing: -.04em;
+  line-height: 44px;
+  color: var(--dial-ink);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.dial-time::after {
+  display: block;
+  content: attr(data-date);
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dial-muted);
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+/* One fixed selection well. The six original buttons travel through it. */
+.dial-lens, .dial-option {
+  position: absolute;
+  width: 186px;
+  height: 64px;
+  top: calc(50% - 32px);
+  border-radius: 32px;
+}
+.dial-lens {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  left: calc(var(--dial-radius) - var(--dial-station) - 32px);
+  right: 58px;
+  width: auto;
+  padding: 0 20px 0 0;
+  border: 0;
+  color: var(--dial-muted);
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--feature-start) 19%, transparent), transparent 64%),
+    linear-gradient(165deg, light-dark(#fff, #414f6b), light-dark(#fffffffa, #2c3850));
+  box-shadow:
+    inset 0 1px 1px light-dark(#fff, #ffffff47),
+    inset 0 0 0 1px light-dark(#ffffffed,#d5e7ff21),
+    0 1px 3px light-dark(#202b4321, #0004),
+    0 7px 16px -5px light-dark(#17284638, #04050c96);
+  cursor: pointer;
+  font: 500 13px/20px var(--font-ui);
+  font-variant-numeric: var(--number-spacing);
+  transition: box-shadow var(--motion-control), color var(--motion-control);
+}
+.dial-glass:has(.dial-option[data-pointed]:hover) .dial-lens, .dial-lens:hover {
+  color: var(--selection-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--feature-start) 34%, transparent), var(--elevation-control);
+}
+#rail-shortcuts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rail-note.dial-option {
+  display: flex;
+  align-items: center;
+  left: calc(100% - 32px);
+  padding: 8px 9px 8px 8px;
+  gap: 11px;
+  color: var(--dial-ink);
+  text-align: left;
+  pointer-events: auto;
+  transition: background-color var(--motion-control);
+}
+.dial-option > * { pointer-events: none; }
+.dial-option .rail-symbol {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  transform: scale(.9);
+  transition: transform 175ms var(--motion-ease);
+}
+.dial-option[data-pointed] .rail-symbol { transform: none; }
+.dial-option[aria-pressed='true'] .rail-symbol::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface-solid);
+}
+.rail-dial:not([data-turning],[data-dragging]) .dial-option:not(.is-dragging, [data-pointed]):hover {
+  background-color: light-dark(#ffffff85, #ffffff10);
+}
+.rail-dial:not([data-turning],[data-dragging]) .dial-option:hover .rail-symbol { transform: scale(1.04); }
+.rail-dial:not([data-dragging]) .dial-option:active .rail-symbol { transform: scale(.86); }
+/* Focus stays on the selection line even as the active descendant changes. */
+.rail-dial .dial-option:focus-visible { outline: none; }
+.rail-dial:focus-visible .dial-lens, .rail-dial:has(.dial-option:focus-visible) .dial-lens, .dial-lens:focus-visible {
+  --lens-focus: var(--focus-color);
+}
+.dial-lens::before, .dial-lens::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid var(--lens-focus, transparent);
+}
+/* Leave the ends of the focus ring in place while labels cross the well. */
+.dial-lens::before {
+  mask-image: linear-gradient(to right, #000 6%, transparent 16% 84%, #000 94%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dial-lens::after { transition: opacity 90ms ease-out; }
+  .rail-dial:is([data-turning], [data-dragging]) .dial-lens::after { opacity: 0; transition-duration: 30ms; }
+}
+.dial-option svg { width: 27px; height: 27px; }
+.dial-option :is(.dual-orbit, .codex-quota-dial) { width: 32px; height: 32px; }
+.orbit-track, .codex-quota-track { stroke: #fff6; }
+#week-orbit, .codex-week-value, #codex-dial-needle { stroke: white; }
+#month-orbit, .codex-five-hour-value { stroke: #8cfff1; }
+.codex-quota-dial .codex-dial-pin { fill: white !important; }
+#week-value, #month-value { color: inherit; }
+#week-value::before { content: '周 '; }
+#month-value::before { content: '月 '; }
+#month-value { margin-left: 6px; }
+.dial-option .rail-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 23px;
+  white-space: nowrap;
+}
+.dial-option:not([data-pointed]) .rail-copy { color: light-dark(#2e374a, #e8ebf2); }
+.dial-option .rail-detail {
+  color: var(--dial-muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dial-option:is(.is-complete,.is-available) .rail-detail { color: var(--positive); }
+.dial-option.is-urgent .rail-detail { color: var(--danger); }
+.dial-option.is-translating .rail-detail { color: var(--selection-ink); }
+.dial-option #codex-status { font-size: 12px; word-spacing: -.75px; }
+#week-value, #month-value { word-spacing: -1px; }
+.dial-option.is-dragging { background: var(--positive-wash); outline: 2px solid var(--positive); outline-offset: -2px; }
+.dial-option .rail-progress { inset: 4px; width: 40px; height: 40px; stroke: #ffffff60; }
+.dial-option #reading-progress { stroke: white; }
+.rail-reading-icon [data-icon] { display: grid; }
+.dial-option.is-translating .rail-reading-icon [data-icon] svg { width: 19px; height: 19px; }
+
+/* The position readout is part of the same selection surface. */
+.dial-counter {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: pre;
+}
+.dial-counter strong { color: var(--dial-ink); font-weight: 600; font-size: 16px; }
+.dial-lens:hover strong { color: inherit; }
+.dial-lens:active .dial-counter { opacity: .65; }
+.rail-dial[data-compact] .dial-time { top: 61px; right: 21px; font-size: 33px; }
+.rail-dial[data-compact] .dial-lens { right: 51px; padding-right: 11px; }
+.rail-dial[data-compact] .dial-counter { font-size: 12px; gap: 3px; }
+.rail-dial[data-compact] .rail-detail { font-size: 12px; }
+.rail-dial[data-count='1'] { cursor: default; }
+.rail-dial[data-dragging], .rail-dial[data-dragging] button { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) {
+  .rail-dial, [data-dial-open] .rail-dial, .dial-glass, [data-dial-open] .dial-glass,
+  .rail-note.dial-option, .dial-lens, .dial-engraving, [data-dial-open] .dial-engraving { transition: none; }
+}
+@media (forced-colors: active) {
+  #dial-horizon { display: none; }
+  .rail-dial, .dial-lens, #workbench .rail-launch-symbol { border: 2px solid ButtonText; }
+  .dial-ticks { stroke: ButtonText; }
+  .dial-option .rail-symbol { forced-color-adjust: none; }
+}

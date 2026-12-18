@@ -1,3 +1,4 @@
+import { motionPolicy } from '../lib/motion-preference'
 import { gsap } from 'gsap'
 
 export function mountWaterReminder(
@@ -15,7 +16,7 @@ export function mountWaterReminder(
   const cup = card.querySelector('.rail-water-cup')!
   const water = card.querySelector('.rail-water-fill')!
   const check = card.querySelector('.rail-water-check')!
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const reduced = motionPolicy
   let dueAt: number | null = null
   let animation: gsap.core.Timeline | undefined
   let confirmedTimer: ReturnType<typeof setTimeout> | undefined
@@ -23,7 +24,8 @@ export function mountWaterReminder(
 
   function render(nextDueAt: number | null) {
     const anchor = checkin.hidden ? launcher : checkin
-    const slot = anchor.parentElement!
+    const slot = document.querySelector<HTMLElement>('.rail-bulletins')!
+    card.dataset.anchor = anchor.dataset.panel ?? 'workbench'
     if (card.parentElement !== slot) slot.prepend(card)
     const due = nextDueAt !== null && nextDueAt <= Date.now() ? nextDueAt : null
     if (saving || dueAt === due) return

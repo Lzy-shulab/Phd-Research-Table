@@ -80,6 +80,7 @@ try {
     .getByRole('button', { name: '文献阅读' })
     .click()
   await page.getByRole('heading', { name: '文献库', exact: true }).waitFor()
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByRole('button', { name: '新建文献文件夹', exact: true }).click()
   await page.getByLabel('文件夹名称', { exact: true }).fill('研究方法')
   await page.getByRole('button', { name: '保存文件夹' }).click()

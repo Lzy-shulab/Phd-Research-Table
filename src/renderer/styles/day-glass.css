@@ -1,0 +1,125 @@
+/* Daylight on curved glass. Apply the brighter rim only to controls and
+   short-lived overlays. Long lists and pages use the quieter paper surface. */
+:root[data-theme='light'] {
+  --day-rim:
+    inset 0 1px 1px #fff,
+    inset 1px 0 1px #ffffffbc,
+    inset -1px -1px 1px #ffffffa6,
+    inset 0 -3px 5px -1px #40675e20,
+    0 0 0 1px #2646390c;
+  --day-gloss:
+    radial-gradient(ellipse 64% 65% at 26% -18%, #fff, transparent),
+    linear-gradient(163deg,#ffffff83, #ffffff1c 46%, #fff8);
+  --day-contact: 0 2px 3px -2px #132a2530, 0 6px 14px -8px #18383140;
+}
+
+/* Greys in the dock recede until the workspace takes focus. */
+:root[data-theme='light'] .dock-item:not(.selected,:hover,:focus-visible) .workspace-glyph {
+  color: var(--text-secondary);
+}
+:root[data-theme='light'] .dock-item:not(.selected,:hover,:focus-visible) .workspace-glyph::before { opacity: 0; }
+:root[data-theme='light'] .sidebar-link:not(.selected,.output-selected) > svg { color: #435f5c; }
+:root[data-theme='light'] .reports-body .report-goals {
+  --segment-face: #436563;
+  --segment-track: #0a252687;
+  --text-secondary: #dae9e7;
+  --text-muted: #bed6d3;
+  background:
+    radial-gradient(ellipse 48% 126% at 8% -36%,#48b9a38a,transparent 78%),
+    linear-gradient(128deg,#164c4aeb,#142f35fa 75%,#223b40fa);
+  box-shadow: inset 0 1px 0 #eefff963,inset 1px 0 0 #eafff728,0 12px 25px -14px #132c2f63;
+}
+:root[data-theme='light'] .report-goals .moving-segment { box-shadow:inset 0 1px 2px #02131766,0 1px 0 #eafff725; }
+:root[data-theme='light'] .report-goals .segment-marker { box-shadow:inset 0 1px 0 #ffffff52,0 1px 3px #02212440; }
+
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root[data-theme='light'] {
+    /* Light on the desktop is visible through the dock. Never put a
+       displacement filter on the buttons or the contents of the workspace. */
+    .dock-wrap:not(.dock-auto-hide)::before {
+      content:'';
+      position:absolute;
+      inset:0;
+      z-index:-1;
+      pointer-events:none;
+      background:
+        radial-gradient(ellipse 47% 174% at 60% 172%,transparent 62%,#ffffff5e 67%,transparent 72%),
+        radial-gradient(ellipse 30% 159% at 92% 120%,transparent 64%,#ffe9c987 71%,transparent 84%),
+        radial-gradient(ellipse 29% 194% at 12% -65%,transparent 64%,#ffffff85 69%,#34857716 74%,transparent 82%);
+      mask-image:linear-gradient(transparent,black 22%,black),
+        linear-gradient(90deg,transparent,black 12%,black 92%,transparent);
+      mask-composite:intersect;
+    }
+    .dock-wrap .dock {
+      background:linear-gradient(#ffffff85,#ffffff28 16%,#fff3 78%,#ffffff80),#f8fffb42;
+      backdrop-filter:url(#day-dock-lens) saturate(125%) blur(2.3px);
+      box-shadow:var(--day-rim),0 2px 3px -2px #0c302c33,0 5px 17px -8px #113c365c;
+    }
+    /* Two narrow highlights travel around the curved ends. */
+    .dock::before,.fan-page-control::before {
+      content:'';
+      position:absolute;
+      inset:0;
+      border-radius:inherit;
+      pointer-events:none;
+      padding:1px;
+      mask-image:linear-gradient(black,black),linear-gradient(black,black);
+      mask-clip:content-box,border-box;
+      mask-composite:exclude;
+      background:linear-gradient(130deg,#ffffff,transparent 25%,#ffffff94 53%,transparent 83%,white);
+    }
+    .dock-wrap .dock-selection {
+      background: var(--day-gloss),linear-gradient(155deg,#ffffffde,#d9f6eccc);
+      box-shadow:var(--day-rim),var(--day-contact);
+    }
+    .dock-wrap.dock-auto-hide .dock { background-color:#f4fcf9ba; backdrop-filter:blur(21px) saturate(128%); }
+    .sidebar .sidebar-link:is(.selected,.output-selected):not(:has(.nav-selection)),
+    .sidebar-link .nav-selection,.section-links .section-selection,.folder-row.selected {
+      background:var(--day-gloss),linear-gradient(116deg,#c7eae0bf,#9cdbd1c2);
+      box-shadow:var(--day-rim),0 5px 13px -8px #174c454a;
+    }
+    .sidebar .section-links[data-placed] .sidebar-link.selected { background: transparent; box-shadow: none; }
+    .sidebar .mini-calendar {
+      background:linear-gradient(142deg,#ffffffb0,#ffffff38 70%,#f5fffb92);
+      box-shadow:var(--day-rim),0 9px 19px -14px #294f485a;
+    }
+    .workspace-stage :is(.quick-capture,.codex-composer) {
+      background:var(--day-gloss),#ffffff74;
+      box-shadow:var(--day-rim),0 9px 19px -13px #163c3750;
+    }
+    .workspace-stage :is(.quick-capture,.codex-composer):focus-within {
+      box-shadow:var(--day-rim),0 0 0 3px #02756b1a,0 9px 20px -12px #15544d4d;
+    }
+    .workspace-stage :is(.library-search,.task-search,.submission-search),
+    .titlebar-search,.capture-date,.capture-project,.workspace-stage .codex-picker {
+      background:linear-gradient(140deg,#ffffff77,#ffffff34),#49695e12;
+      box-shadow:var(--inset-well),0 0 0 1px #19594a08;
+    }
+    /* Native selects draw their chevron in background-image. */
+    .workspace-stage :is(.task-status-filter,.sort-select select,.library-toolbar select,.batch-toolbar select) {
+      background-color:#e9eeeb8c;
+      box-shadow:var(--inset-well),0 0 0 1px #19594a08;
+    }
+    .workspace-stage :is(.library-search,.task-search,.submission-search):focus-within,.capture-project:focus-within {
+      background-color:#ffffffbf;
+      box-shadow:var(--inset-well),0 0 0 2px #00706b38;
+    }
+    .moving-segment:not(.report-goals *) .segment-marker {
+      background:var(--day-gloss),#ffffffb8;
+      box-shadow:var(--day-rim),0 2px 5px -2px #23423e45;
+    }
+    .fan-page-control {
+      background:var(--day-gloss),#ffffff69;
+      box-shadow:var(--day-rim),var(--day-contact);
+    }
+    .paper-card-actions .paper-action-source:not(:hover) {
+      background:var(--day-gloss),#bce8df;
+      box-shadow:var(--glass-bevel);
+    }
+    .dialog-content:not(.reader-dialog),.book-detail,
+    .catalog-slip,.day-leaf-sheet,.date-picker,.toast {
+      background:var(--panel-sheen),#fafdf9d6;
+      box-shadow:var(--day-rim),var(--elevation-popover);
+    }
+  }
+}

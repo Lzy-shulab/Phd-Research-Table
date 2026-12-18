@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { z, ZodError } from 'zod'
 import { DomainError } from '../../domain/errors'
 import { readWidgetPreferences, widgetLayout, widgetPatchSchema, widgetPreferencesSchema } from '../../domain/widget'
-import type { DesktopNotice, WidgetSnapshot } from '../../shared/widget'
+import type { DesktopNotice, WidgetPreferences, WidgetSnapshot } from '../../shared/widget'
 import { desktopPanelTitles, desktopRailWidth, desktopRailTabWidth, desktopRailHeight, type DesktopPanel } from '../../shared/widget'
 import type { Result, Task } from '../../shared/types'
 import type { SettingsRepository } from '../database/repositories/settings'
@@ -21,10 +21,21 @@ import { WaterReminder } from './water-reminder'
 import { DesktopNotices } from './desktop-notices'
 import { GpuLogin, gpuLoginSchema } from './gpu-login'
 
+function panelLayout(display: Electron.Display, requested: number | null, compact = false) {
+  const { workArea: area, scaleFactor: dpi } = display
+  const { width, height, scale } = widgetLayout(requested, area, compact)
+  // Snap the origin through physical pixels once. At 125% two separate
+  // resize/move requests can each round outwards and grow the panel.
+  const align = (value: number) => Math.floor(Math.round(value * dpi) / dpi)
+  const x = Math.max(area.x, align(area.x + area.width - width - desktopRailTabWidth - 8))
+  const y = Math.max(area.y, align(area.y + (area.height - height) / 2))
+  return { scale, bounds: { x, y, width, height } }
+}
+
 interface WidgetRuntime {
   settings: () => SettingsRepository
   mainWindow: () => BrowserWindow | null
-  openMain: () => void
+  openMain: (section?: 'codex') => void
   rendererUrl: string | undefined
   trustedUrl: (url: string) => boolean
   relocating: () => boolean
@@ -52,6 +63,23 @@ export class DesktopWidgetController {
   private gpuWebsite: BrowserWindow | null = null
   private channels: string[] = []
   private readonly startupManaged = app.isPackaged && !process.env.WORKBENCH_DATA_DIR && process.platform === 'win32'
+  private cloudCollection: Promise<void> | null = null
+  private cloudCollectedAt = 0
+  cloudSnapshots(): Partial<Pick<import('../../shared/cloud-sync').SyncPayloads, 'gpu' | 'codex'>> {
+    const { auth, error, updatedAt, servers, total, idle, busy, unknown } = this.gpu.snapshot()
+    const codex = this.codex.snapshot()
+    return { ...(updatedAt ? { gpu: { auth, error, updatedAt, servers, total, idle, busy, unknown } } : {}), ...(codex.updatedAt ? { codex } : {}) }
+  }
+  refreshCloudSnapshots(): Promise<void> {
+    if (this.cloudCollection) return this.cloudCollection
+    if (Date.now() - this.cloudCollectedAt < 60000) return Promise.resolve()
+    this.cloudCollectedAt = Date.now()
+    this.cloudCollection = Promise.allSettled([
+      process.env.WORKBENCH_DISABLE_GPU_AUTO === '1' ? Promise.resolve() : this.gpu.read(),
+      process.env.WORKBENCH_DISABLE_CODEX_AUTO === '1' ? Promise.resolve() : this.codex.read(true)
+    ]).then(() => {}).finally(() => { this.cloudCollection = null })
+    return this.cloudCollection
+  }
   constructor(private readonly runtime: WidgetRuntime) {
     this.weather = new WidgetWeatherService(runtime.settings)
     this.notices = new DesktopNotices(runtime.settings, runtime.tasks, runtime.relocating,
@@ -117,22 +145,29 @@ export class DesktopWidgetController {
       const patch = widgetPatchSchema.parse(input)
       const next = widgetPreferencesSchema.parse({ ...this.preferences(), ...patch })
       runtime.settings().setWidget(next)
-      this.refresh(patch.enabled !== undefined || patch.openAtLogin !== undefined)
-      return this.snapshot()
+      return this.applyPreferences(next, patch.enabled !== undefined || patch.openAtLogin !== undefined)
     })
-    this.handle('widget:show', () => { this.show(); return this.snapshot() })
-    this.handle('widget:hide', () => { this.window?.hide(); this.notify(); this.updateTray() })
+    this.handle('widget:show', () => this.show())
+    this.handle('widget:hide', () => { this.window?.hide(); this.notify() })
     this.handle('widget:panel', input => this.selectPanel(z.enum(['checkin', 'tasks', 'submissions', 'reading', 'gpu', 'codex', 'more']).parse(input)))
-    this.handle('widget:rail-interactive', value => { this.rail?.setIgnoreMouseEvents(!z.boolean().parse(value), { forward: true }) })
+    this.handle('widget:rail-interactive', value => {
+      const interactive = z.boolean().parse(value)
+      this.rail?.setIgnoreMouseEvents(!interactive, { forward: true })
+      // Bring the chooser above its own panel without taking keyboard focus.
+      if (interactive && this.window?.isVisible()) this.rail?.moveTop()
+    })
     this.handle('widget:panel-ready', () => {
       if (!this.window || this.window.isDestroyed()) return
       const reveal = !this.window.isVisible()
-      this.updateLayout()
-      this.window.show(); this.window.focus()
-      if (reveal) this.window.webContents.send('desktop:panel-shown')
-      this.notify()
+      if (reveal) {
+        this.updateLayout()
+        this.window.show()
+        this.window.webContents.send('desktop:panel-shown')
+        this.notify()
+      }
+      this.window.focus()
     }, 'panel')
-    this.handle('widget:open-main', () => runtime.openMain())
+    this.handle('widget:open-main', section => runtime.openMain(z.literal('codex').optional().parse(section)))
     this.handle('widget:return', () => {
       const main = this.runtime.mainWindow()
       if (main && !main.isDestroyed()) main.close()
@@ -228,9 +263,9 @@ export class DesktopWidgetController {
       }
     })
   }
-  snapshot(): WidgetSnapshot {
+  snapshot(preferences = this.preferences()): WidgetSnapshot {
     const main = this.runtime.mainWindow()
-    return { preferences: this.preferences(), visible: this.window?.isVisible() ?? false, workbenchVisible: Boolean(main?.isVisible() && !main.isMinimized()), panel: this.panel,
+    return { preferences, visible: this.window?.isVisible() ?? false, workbenchVisible: Boolean(main?.isVisible() && !main.isMinimized()), panel: this.panel,
       startupManaged: this.startupManaged, startupError: this.startupError, scale: this.scale, waterReminderAt: this.waterReminder.dueAt(), notices: this.notices.pending() }
   }
   start() {
@@ -244,38 +279,45 @@ export class DesktopWidgetController {
     this.tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 24, height: 24 }))
     this.tray.setToolTip('PhD 科研工作台')
     this.tray.on('double-click', () => this.show())
+    this.updateTray()
     this.refresh()
   }
   refresh(updateStartup = true) {
-    const preferences = this.preferences()
-    if (updateStartup) this.updateStartup()
-    if (preferences.enabled) this.show(false)
-    else { this.rail?.hide(); this.window?.hide() }
-    this.window?.setAlwaysOnTop(preferences.alwaysOnTop)
-    this.updateLayout()
-    this.updateTray()
-    this.notify()
+    this.applyPreferences(this.preferences(), updateStartup)
     this.window?.webContents.send('reports:changed')
   }
-  private updateStartup() {
+  private applyPreferences(preferences: WidgetPreferences, updateStartup: boolean) {
+    if (updateStartup) this.updateStartup(preferences)
+    if (preferences.enabled) this.ensureRail()
+    else { this.rail?.hide(); this.window?.hide() }
+    if (this.window && this.window.isAlwaysOnTop() !== preferences.alwaysOnTop) {
+      this.window.setAlwaysOnTop(preferences.alwaysOnTop)
+    }
+    this.applyLayout(preferences)
+    return this.notify(preferences)
+  }
+  private updateStartup(preferences: WidgetPreferences) {
     if (!this.startupManaged) return
     try {
-      const preferences = this.preferences()
       const openAtLogin = preferences.enabled && preferences.openAtLogin
       app.setLoginItemSettings({ name: 'PhD Research Desktop', path: process.execPath,
         args: ['--desktop-widget'], openAtLogin, enabled: openAtLogin })
       this.startupError = null
     } catch { this.startupError = '开机启动未能设置，请重新切换此选项。' }
   }
-  show(enable = true) {
-    if (enable && !this.preferences().enabled) {
-      this.runtime.settings().setWidget({ ...this.preferences(), enabled: true })
-      this.updateStartup()
-    }
+  private ensureRail() {
     if (!this.rail || this.rail.isDestroyed()) this.createRail()
-    else this.rail.showInactive()
-    this.updateTray()
-    this.notify()
+    else if (!this.rail.isVisible()) this.rail.showInactive()
+  }
+  show(enable = true) {
+    let preferences = this.preferences()
+    if (enable && !preferences.enabled) {
+      preferences = { ...preferences, enabled: true }
+      this.runtime.settings().setWidget(preferences)
+      this.updateStartup(preferences)
+    }
+    this.ensureRail()
+    return this.notify(preferences)
   }
   private showPanel(reveal = true) {
     if (!this.window || this.window.isDestroyed()) this.create()
@@ -285,7 +327,6 @@ export class DesktopWidgetController {
       if (wasHidden) this.window.webContents.send('desktop:panel-shown')
     }
     this.show()
-    this.notify()
   }
   private async hasOpenEditor() {
     if (!this.window || this.window.isDestroyed()) return false
@@ -321,12 +362,11 @@ export class DesktopWidgetController {
   }
   private create() {
     const preferences = this.preferences()
-    const area = (preferences.position ? screen.getDisplayNearestPoint(preferences.position) : screen.getPrimaryDisplay()).workArea
-    const layout = widgetLayout(preferences.scale, area)
+    const display = preferences.position ? screen.getDisplayNearestPoint(preferences.position) : screen.getPrimaryDisplay()
+    const layout = panelLayout(display, preferences.scale)
     this.compact = false
     this.scale = layout.scale
-    const window = new BrowserWindow({ width: layout.width, height: layout.height,
-      x: area.x + area.width - layout.width - desktopRailTabWidth - 8, y: area.y + Math.round((area.height - layout.height) / 2),
+    const window = new BrowserWindow({ ...layout.bounds,
       frame: false, transparent: true, backgroundColor: '#00000000', useContentSize: true, resizable: false,
       maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true,
       hasShadow: false, thickFrame: false, roundedCorners: false, show: false, alwaysOnTop: preferences.alwaysOnTop,
@@ -354,22 +394,29 @@ export class DesktopWidgetController {
     this.updateLayout()
   }
   private updateLayout = () => {
-    const railArea = screen.getPrimaryDisplay().workArea
-    const railHeight = Math.min(desktopRailHeight - this.preferences().hiddenPanels.length * 72, railArea.height - 16)
-    this.rail?.setBounds({ width: desktopRailWidth, height: railHeight, x: railArea.x + railArea.width - desktopRailWidth,
-      y: railArea.y + Math.max(8, Math.min(Math.round(railArea.height * .25), railArea.height - railHeight - 8)) })
-    if (!this.window || this.window.isDestroyed()) return
-    const bounds = this.window.getBounds(), area = screen.getDisplayMatching(this.rail?.getBounds() ?? bounds).workArea
-    const layout = widgetLayout(this.preferences().scale, area, this.compact)
+    const preferences = this.preferences()
+    if (this.applyLayout(preferences)) this.notify(preferences)
+  }
+  private applyLayout(preferences: WidgetPreferences) {
+    const primary = screen.getPrimaryDisplay()
+    const railArea = primary.workArea
+    const railHeight = Math.min(desktopRailHeight, railArea.height - 16)
+    const railBounds = { width: desktopRailWidth, height: railHeight, x: railArea.x + railArea.width - desktopRailWidth,
+      y: railArea.y + Math.round((railArea.height - railHeight) / 2) }
+    const current = this.rail?.getBounds()
+    if (current && (current.width !== railBounds.width || current.height !== railBounds.height || current.x !== railBounds.x || current.y !== railBounds.y)) {
+      this.rail?.setBounds(railBounds)
+    }
+    if (!this.window || this.window.isDestroyed()) return false
+    const bounds = this.window.getBounds()
+    const layout = panelLayout(current ? primary : screen.getDisplayMatching(bounds), preferences.scale, this.compact)
     const scaleChanged = this.scale !== layout.scale
     this.scale = layout.scale
-    const [contentWidth, contentHeight] = this.window.getContentSize()
-    if (contentWidth !== layout.width || contentHeight !== layout.height) this.window.setContentSize(layout.width, layout.height)
-    const native = this.window.getBounds()
-    const x = Math.max(area.x, area.x + area.width - native.width - desktopRailTabWidth - 8)
-    const y = area.y + Math.max(0, Math.round((area.height - native.height) / 2))
-    if (bounds.x !== x || bounds.y !== y) this.window.setPosition(x, y)
-    if (scaleChanged) this.notify()
+    const next = layout.bounds
+    if (scaleChanged || Math.abs(bounds.x - next.x) > 1 || Math.abs(bounds.y - next.y) > 1 ||
+        Math.abs(bounds.width - next.width) > 1 || Math.abs(bounds.height - next.height) > 1)
+      this.window.setBounds(next)
+    return scaleChanged
   }
   private updateTray() {
     if (!this.tray) return
@@ -379,14 +426,15 @@ export class DesktopWidgetController {
       { type: 'separator' }, { label: '退出工作台', click: () => app.quit() }
     ]))
   }
-  private notify() {
-    const snapshot = this.snapshot()
+  private notify(preferences = this.preferences()) {
+    const snapshot = this.snapshot(preferences)
     const keepRailOnTop = snapshot.notices.some(item => item.kind === 'task') || snapshot.visible && snapshot.preferences.alwaysOnTop
     if (this.rail && !this.rail.isDestroyed() && this.rail.isAlwaysOnTop() !== keepRailOnTop) this.rail.setAlwaysOnTop(keepRailOnTop)
     this.codex.setActive(snapshot.preferences.enabled && (!snapshot.preferences.hiddenPanels.includes('codex') || snapshot.visible && snapshot.panel === 'codex'))
     for (const window of [this.window, this.rail, this.runtime.mainWindow()]) {
       if (window && !window.isDestroyed()) window.webContents.send('widget:changed', snapshot)
     }
+    return snapshot
   }
   stop() {
     powerMonitor.removeListener('resume', this.refreshTaskNotices)

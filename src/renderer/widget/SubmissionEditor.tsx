@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Plus, Trash } from '@phosphor-icons/react'
 import type { Submission, SubmissionProgressPatch, SubmissionStageInput } from '../../shared/types'
 import { localDay } from '../../shared/arxiv'
 import { WidgetDateField } from './fields'
-import { WidgetSheet } from './panels'
+import { WidgetSheet } from './WidgetSheet'
 
 type Props = {
   submission: Submission
@@ -34,7 +34,7 @@ export function SubmissionEditor({ submission, saving, error, clearError, close,
     return next
   })
 
-  return <WidgetSheet page="submission-editor" title="编辑投稿" backLabel="返回论文投稿" close={close} back={close}>
+  return <WidgetSheet locked={saving} page="submission-editor" title="编辑投稿" backLabel="返回论文投稿" close={close} back={close}>
     <form className="submission-editor" onChange={clearError} onSubmit={event => {
       event.preventDefault()
       if (saving) return
@@ -48,7 +48,7 @@ export function SubmissionEditor({ submission, saving, error, clearError, close,
         <p className="submission-editor-title">{submission.title}</p>
         <fieldset className="submission-stage-fields" disabled={saving}>
           <legend>投稿历程</legend>
-          {stages.length > 1 && <p className="widget-form-note">按日期先后排列，首个日期为投稿日期。</p>}
+          {stages.length > 1 && <p className="widget-form-note">按日期先后排列。同一天的阶段可用箭头调整顺序。</p>}
           {stages.map((stage, index) => <div className="submission-edit-stage" key={stage.key} role="group" aria-label={`阶段 ${index + 1}`}>
             <div className="submission-stage-tools">
               <span>阶段 {index + 1}</span>
@@ -61,13 +61,13 @@ export function SubmissionEditor({ submission, saving, error, clearError, close,
               <label>日期<WidgetDateField aria-label={`阶段 ${index + 1} 日期`} required value={stage.occurredOn} onChange={event => changeStage(stage.key, { occurredOn: event.target.value })}/></label>
             </div>
           </div>)}
-          <button className="submission-add-action" type="button" disabled={stages.length >= 30} onClick={() => {
+          <button className="submission-add-action" type="button" onClick={() => {
             const today = localDay()
             const latest = stages.at(-1)?.occurredOn ?? ''
             setStages(current => [...current, { key: crypto.randomUUID(), name: '', occurredOn: latest > today ? latest : today }])
           }}><Plus size={18}/>添加阶段</button>
         </fieldset>
-        <label>返修截止日期<WidgetDateField value={fields.revisionDueDate ?? ''} disabled={saving} onChange={event => set({ revisionDueDate: event.target.value || null })}/></label>
+        <label>返修截止日期<WidgetDateField value={fields.revisionDueDate ?? ''} disabled={saving} onChange={event => set({ revisionDueDate: event.target.value || null, revisionCompleted:false })}/></label>
         <label className="widget-check"><input type="checkbox" checked={fields.revisionCompleted} disabled={saving} onChange={event => set({ revisionCompleted: event.target.checked })}/>本轮返修已完成</label>
         <label className="widget-check"><input type="checkbox" checked={fields.ended} disabled={saving} onChange={event => set({ ended: event.target.checked })}/>投稿已结束</label>
         <details className="submission-other-fields">

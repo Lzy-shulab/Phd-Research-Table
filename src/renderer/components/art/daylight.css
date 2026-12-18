@@ -1,0 +1,69 @@
+.daylight {
+  --high: light-dark(#b8dcff,#15254c);
+  --haze: light-dark(#eaf6ff,#3d6696);
+  --air: light-dark(#f9fbff,#90b4d8);
+  --far: light-dark(#b6d5f5,#4c74aa);
+  --ridge: light-dark(#79adeb,#325885);
+  --near: light-dark(#6492d5,#283a64);
+  --summit: light-dark(#30599a,#142345);
+  --disc: #ffac49;
+  --fine: light-dark(#4474b4,#93b9ed);
+  pointer-events: none;
+  user-select: none;
+}
+.daylight[data-phase='dawn'],.daylight[data-phase='dusk'] {
+  --high: light-dark(#bdd4ff,#353359);
+  --haze: light-dark(#ffe1c9,#e79172);
+  --air: light-dark(#fff4df,#ffcc8f);
+  --far: light-dark(#d6afd0,#986d91);
+  --ridge: light-dark(#b494c0,#62588c);
+  --near: light-dark(#957fb7,#513f72);
+  --summit: light-dark(#424f84,#302849);
+  --disc: light-dark(#ff8d3e,#ffe9a1);
+  --fine: light-dark(#9d6381,#ffe2d0);
+}
+.daylight[data-phase='night'] {
+  --high: light-dark(#788dda,#172556);
+  --haze: light-dark(#decded,#826fba);
+  --air: light-dark(#fff5f3,#ffceb3);
+  --far: light-dark(#a39cd7,#65619e);
+  --ridge: light-dark(#747ec3,#454e93);
+  --near: light-dark(#5967a7,#263367);
+  --summit: light-dark(#253765,#111b3b);
+  --disc: #fffbe4;
+  --fine: #fff;
+}
+.daylight svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent 1%, #000 21%, #000 76%, transparent 99%),
+    linear-gradient(transparent,#000 12% 83%,transparent 100%);
+  mask-composite: intersect;
+}
+.desktop-clock-row { position: relative; isolation: isolate; }
+.clock-scene {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 60px;
+  overflow: hidden;
+}
+.clock-scene svg {
+  width: 158%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  aspect-ratio: 640 / 116;
+  height: auto;
+  max-width: 345px;
+  mask-image: linear-gradient(90deg,transparent 19%,#000 34%,#000 69%,transparent 81%),linear-gradient(#000 85%,transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .daylight-disc { animation: day-rise 480ms cubic-bezier(.16,.9,.27,1); }
+  .daylight-foreground { animation: near-ridge 370ms var(--motion-ease); }
+  @keyframes day-rise { from { transform: translateY(11px); opacity: .24; } }
+  @keyframes near-ridge { from { transform: translateY(5px); } }
+}
+@media (forced-colors: active) { .daylight { display: none; } }

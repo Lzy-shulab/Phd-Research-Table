@@ -7,6 +7,7 @@ import type {
   ProjectInput,
   ProjectPatch,
   ProjectTaskAction,
+  PublicationInput,
   Result,
   Section,
   Task,
@@ -21,6 +22,11 @@ interface Notice {
   message: string
   kind: 'error' | 'info'
 }
+export type RecordRequest =
+  | { section: 'literature' | 'outputs'; id: string; seed?: never }
+  | { section: 'submissions'; id: string; seed?: never; reviewId?: string }
+  | { section: 'outputs'; id: 'new'; seed: { sourceSubmissionId: string; values: Partial<PublicationInput> } }
+
 interface WorkbenchState {
   ready: boolean
   loading: boolean
@@ -33,7 +39,9 @@ interface WorkbenchState {
   appearance: Appearance
   databasePath: string
   section: Section
-  settingsTarget: 'assistant' | null
+  pendingRecord: RecordRequest | null
+  openRecord: (request: RecordRequest) => void
+  settingsTarget: 'assistant' | 'dock' | null
   view: PlannerView
   projectId: string | null
   selectedTaskId: string | null
@@ -102,6 +110,8 @@ export const useWorkbench = create<WorkbenchState>((set, get) => ({
   appearance: 'system',
   databasePath: '',
   section: 'planner',
+  pendingRecord: null,
+  openRecord: (request) => set({ section: request.section, selectedTaskId: null, pendingRecord: request }),
   settingsTarget: null,
   projectFolds: {},
   setProjectFolds: (projectFolds) => set({ projectFolds }),
@@ -147,13 +157,14 @@ export const useWorkbench = create<WorkbenchState>((set, get) => ({
       projectId: null,
       selectedTaskId: null
     }),
-  setSection: (section) => set({ section, selectedTaskId: null }),
-  openAssistantSettings: () => set({ section: 'settings', selectedTaskId: null, settingsTarget: 'assistant' }),
+  setSection: (section) => set({ section, selectedTaskId: null, pendingRecord: null }),
+  openAssistantSettings: () => set({ section: 'settings', selectedTaskId: null, settingsTarget: 'assistant', pendingRecord: null }),
   clearSettingsTarget: () => set({ settingsTarget: null }),
   selectTask: (selectedTaskId) => set({ selectedTaskId }),
   focusCapture: () =>
     set((state) => ({
       section: 'planner',
+      pendingRecord: null,
       captureRequest: state.captureRequest + 1,
       selectedTaskId: null
     })),

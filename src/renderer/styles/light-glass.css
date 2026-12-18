@@ -1,0 +1,266 @@
+/* The surrounding canvas is uncoloured. Highlights belong to the objects
+   being used, leaving documents and the colours of project notes intact. */
+.app-shell .sidebar {
+  background: var(--app-background);
+}
+.app-shell {
+  --text-muted: light-dark(#555e6b, #b9bdc6);
+}
+:root[data-theme] .dock-wrap:not(.dock-auto-hide)::before {
+  content: none;
+}
+:root[data-theme] .workspace-background {
+  background: var(--app-background);
+}
+:root[data-theme] .app-shell .main-region .workspace-frame {
+  background: var(--canvas);
+}
+:root[data-theme] .main-region .workspace-frame {
+  border-radius: 22px;
+}
+:root[data-theme] .app-brand-icon {
+  filter: none;
+}
+:root[data-theme] .sidebar-link:not(.selected, .output-selected) > svg {
+  color: var(--text-secondary);
+}
+:root[data-theme] .calendar-day-heading,
+.calendar-corner,
+.calendar-anytime,
+.anytime-axis {
+  background: var(--surface-secondary);
+}
+
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  :root {
+    --lens-edge: var(--prism-rim);
+    --glass-bevel: var(--prism-key);
+    --inset-well: var(--prism-inset);
+    --frost-plane: var(--prism-plane);
+    --frost-control: var(--prism-silk);
+    --frost-fill: var(--prism-fill);
+    --frost-active: var(--prism-active);
+    --group-fill: color-mix(
+      in srgb,
+      light-dark(#f6f7fa, #19191d) var(--panel-opacity, 95%),
+      transparent
+    );
+    --group-shadow: var(--prism-shadow);
+    --frost-soft: var(--prism-blur);
+    --frost-overlay: light-dark(#f5f6f9e8, #19191eeb);
+    --panel-sheen: var(--prism-plane);
+    --day-rim: var(--prism-rim);
+    --day-gloss: var(--prism-silk);
+    --day-contact: 0 3px 10px -5px #17264038;
+  }
+  :root[data-theme] .app-shell {
+    .sidebar .mini-calendar,
+    .workspace-stage :is(.quick-capture, .codex-composer),
+    .workspace-stage
+      :is(.task-inspector, .settings-action-card, .settings-group, .submission-stats) {
+      background: var(--prism-plane), var(--group-fill);
+      box-shadow: var(--prism-shadow);
+      backdrop-filter: var(--prism-blur);
+    }
+    .mini-calendar::before {
+      opacity: 0;
+    }
+    :is(.quick-capture, .codex-composer):focus-within {
+      box-shadow:
+        var(--prism-shadow),
+        0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent),
+        0 5px 20px -6px #84b5ff44;
+    }
+    .sidebar-link .nav-selection,
+    .section-links .section-selection,
+    .folder-row.selected,
+    .sidebar .sidebar-link:is(.selected, .output-selected):not(:has(.nav-selection)) {
+      background: var(--prism-selected);
+      box-shadow: var(--prism-key);
+    }
+    .sidebar .section-links[data-placed] .sidebar-link.selected {
+      background: transparent;
+      box-shadow: none;
+    }
+    :is(
+      .titlebar-search,
+      .library-search,
+      .task-search,
+      .submission-search,
+      .capture-date,
+      .capture-project,
+      .codex-picker,
+      .moving-segment:not(.report-goals *)
+    ) {
+      background: var(--prism-well);
+      box-shadow: var(--prism-inset);
+    }
+    :is(
+      .library-search,
+      .task-search,
+      .submission-search,
+      .titlebar-search,
+      .capture-project
+    ):focus-within {
+      background: var(--prism-fill);
+      box-shadow:
+        var(--prism-inset),
+        0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent);
+    }
+    :is(.task-status-filter, .sort-select select, .library-toolbar select, .batch-toolbar select) {
+      background-color: var(--prism-well);
+      box-shadow: var(--prism-inset);
+    }
+    .moving-segment:not(.report-goals *) .segment-marker {
+      background: var(--prism-silk), var(--prism-active);
+      box-shadow: var(--prism-key);
+    }
+    .dock-wrap .dock {
+      background: var(--prism-plane), light-dark(#eceff5b5, #1b1c21c9);
+      box-shadow:
+        var(--prism-rim),
+        0 3px 6px -4px light-dark(#0f1a3e42, #000d),
+        0 10px 23px -8px light-dark(#1019382a, #0009);
+    }
+    .dock-wrap .dock-selection {
+      overflow: clip;
+      background: var(--prism-selected);
+      box-shadow:
+        var(--prism-key),
+        -3px 0 10px -3px #c195ff51,
+        4px 0 10px -4px #78dfff73;
+    }
+    .dock-selection::before {
+      position: absolute;
+      inset: 0;
+      width: auto;
+      height: auto;
+      content: '';
+      pointer-events: none;
+      border-radius: inherit;
+      padding: 1.3px;
+      mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      background: var(--prism-spectrum);
+      opacity: 0.82;
+    }
+    .dock-item.selected .workspace-glyph {
+      box-shadow: 0 0 13px -2px color-mix(in srgb, var(--feature-end) 45%, transparent);
+    }
+    .section-selection::before {
+      content: '';
+      position: absolute;
+      inset: 27% auto 27% 2px;
+      width: 2px;
+      border-radius: 10px;
+      background: linear-gradient(var(--page-tone), var(--accent));
+      box-shadow: 0 0 8px var(--page-tone);
+    }
+    :is(
+      .button-default,
+      .titlebar-search,
+      .appearance-switch,
+      .capture-more summary,
+      .capture-submit,
+      .plan-layout-switch
+    ) {
+      backdrop-filter: var(--prism-blur);
+    }
+    :is(
+      .button-default,
+      .plan-note-header .plan-note-add,
+      .plan-note-header .plan-note-manage,
+      .calendar-period .button,
+      .capture-more summary
+    ) {
+      background: var(--prism-silk), var(--prism-fill);
+      box-shadow: var(--prism-key);
+    }
+    .button-default:hover:not(:disabled) {
+      background: var(--prism-plane), var(--prism-active);
+    }
+    .report-goals {
+      background: linear-gradient(162deg, #ffffff14, transparent 50%), #16191ff5;
+      box-shadow:
+        inset 0 1px 0 #ffffff50,
+        inset 0 0 0 1px #e2ecff29,
+        0 8px 20px -8px #07132340;
+    }
+  }
+  :root[data-theme='light'] .app-shell .dock-wrap:not(.dock-auto-hide) .dock {
+    backdrop-filter: url(#day-dock-lens) blur(12px) saturate(145%);
+  }
+  :root[data-theme='dark'] .app-shell .dock-wrap .dock {
+    backdrop-filter: blur(23px) saturate(145%);
+  }
+  :root[data-theme]
+    :is(
+      .dialog-content:not(.reader-dialog),
+      .global-search,
+      .task-inspector,
+      .popover-content,
+      .date-picker
+    ) {
+    background: var(--prism-plane), var(--frost-overlay);
+    box-shadow:
+      var(--prism-rim),
+      0 20px 65px -18px light-dark(#15182c59, #000d);
+    backdrop-filter: blur(26px) saturate(130%);
+  }
+  :root[data-theme] :is(.button-primary, .capture-submit.capture-add):not(:disabled) {
+    backdrop-filter: var(--prism-blur);
+    background:
+      linear-gradient(154deg, #ffffff25, transparent 49%, #0f346021),
+      color-mix(in srgb, var(--accent) 97%, transparent);
+    color: var(--on-accent);
+    box-shadow:
+      inset 0 1px 1px #ffffffa6,
+      inset 0 0 0 1px #2739571f,
+      inset 0 -2px 4px #131c3b22,
+      0 4px 12px -5px color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  .surface-light > i {
+    background: radial-gradient(
+      circle,
+      light-dark(#7ad9ff18, #a5efff14),
+      light-dark(#ac97f50a, #ac97f50c) 48%,
+      transparent 71%
+    );
+  }
+  .surface-light > span i {
+    background: radial-gradient(
+      circle,
+      #fff 3%,
+      light-dark(#1cadcecb, #96edff) 17%,
+      #ab8dffb0 35%,
+      #ff967d61 50%,
+      transparent 68%
+    );
+  }
+  :root[data-theme] :is(.toast, .pal-reply) {
+    background: var(--prism-silk), var(--frost-overlay);
+    box-shadow:
+      var(--prism-key),
+      -4px 0 11px -6px #9391ff70,
+      4px 0 11px -6px #7bdeff6e;
+    backdrop-filter: var(--prism-blur);
+  }
+}
+:root[data-motion='full'] .dock-item.selected .workspace-glyph {
+  animation: glint-arrive 0.42s ease-out;
+}
+@keyframes glint-arrive {
+  0% {
+    filter: brightness(1.45) drop-shadow(0 0 5px #73cfff9c);
+  }
+  100% {
+    filter: none;
+  }
+}
+@media (forced-colors: active) {
+  :root[data-theme] .app-shell .main-region .workspace-frame {
+    background: Canvas;
+  }
+}

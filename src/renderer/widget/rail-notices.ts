@@ -1,3 +1,4 @@
+import { motionPolicy } from '../lib/motion-preference'
 import { gsap } from 'gsap'
 import type { DesktopNotice } from '../../shared/widget'
 
@@ -11,16 +12,18 @@ const glyphs: Record<DesktopNotice['kind'], string> = {
 export function mountRailNotice(anchor: HTMLButtonElement, updatePointer: () => void, showError: (result: { ok: boolean; error?: { message: string } }) => void) {
   const template = document.querySelector<HTMLTemplateElement>('#rail-notice-template')!
   const card = template.content.firstElementChild!.cloneNode(true) as HTMLElement
-  const slot = anchor.parentElement!
+  const slot = document.querySelector<HTMLElement>('.rail-bulletins')!
+  card.dataset.anchor = anchor.dataset.panel ?? 'workbench'
   slot.prepend(card)
   const title = card.querySelector('strong')!, detail = card.querySelector('span')!, button = card.querySelector('button')!
   const glyph = card.querySelector('.rail-notice-glyph')!, check = card.querySelector('.rail-notice-check')!
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const reduced = motionPolicy
   let items: DesktopNotice[] = [], shown = '', busy = false
 
   const render = () => {
     if (busy) return
     const item = items[0]
+    if (!item && !shown && card.hidden) return
     card.hidden = !item
     card.dataset.state = 'waiting'
     if (!item) { shown = ''; updatePointer(); return }

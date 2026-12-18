@@ -93,6 +93,7 @@ try {
     await page.getByRole('button', { name: '更新投稿 Submission regression fixture', exact: true }).click()
     await page.getByRole('heading', { name: '更新投稿记录', exact: true }).waitFor()
     if (index === 0) {
+      await page.getByRole('button',{name:'稿件信息', exact:true}).click()
       await page.getByLabel('稿件编号', { exact: true }).fill('TEST-002')
       await page.getByRole('button', { name: '保存投稿记录', exact: true }).click()
     } else await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click()

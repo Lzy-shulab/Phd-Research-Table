@@ -1,8 +1,18 @@
 import { motion } from 'motion/react'
 import { FolderPlus, MoreHorizontal, Plus } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import type { Project, Task } from '../../../shared/types'
 import { TaskList } from './TaskList'
 import { Button } from '../ui/button'
+
+function ProjectPin() {
+  return (
+    <div className="paper-pin" aria-hidden="true">
+      <span className="pin-base" />
+      <span className="pin-cap" />
+    </div>
+  )
+}
 
 export function PlanNoteBoard({
   tasks,
@@ -25,8 +35,26 @@ export function PlanNoteBoard({
   onManage: (projectId: string) => void
   onNewProject: () => void
 }) {
+  const known = new Set(projects.map((project) => project.id))
+  const groupFor = (task: Task) =>
+    task.projectId && known.has(task.projectId) ? task.projectId : null
+  const groups = new Map<string | null, Task[]>()
+  const totals = new Map<string | null, { count: number; done: number }>()
+  for (const task of tasks) {
+    const id = groupFor(task)
+    const group = groups.get(id) ?? []
+    group.push(task)
+    groups.set(id, group)
+  }
+  for (const task of allTasks) {
+    const id = groupFor(task)
+    const stats = totals.get(id) ?? { count: 0, done: 0 }
+    stats.count++
+    if (task.status === 'completed') stats.done++
+    totals.set(id, stats)
+  }
   const notes = projects.flatMap((project) => {
-    const items = tasks.filter((task) => task.projectId === project.id)
+    const items = groups.get(project.id) ?? []
     if (!items.length) return []
     return [
       {
@@ -38,11 +66,15 @@ export function PlanNoteBoard({
       }
     ]
   })
-  const unassigned = tasks.filter(
-    (task) => !projects.some((project) => project.id === task.projectId)
-  )
+  const unassigned = groups.get(null) ?? []
   if (unassigned.length)
-    notes.push({ id: null, title: '待归属项目', archived: false, colorKey: 'slate' as const, tasks: unassigned })
+    notes.push({
+      id: null,
+      title: '待归属项目',
+      archived: false,
+      colorKey: 'slate' as const,
+      tasks: unassigned
+    })
   if (!notes.length)
     return (
       <div className="note-board-empty">
@@ -59,24 +91,35 @@ export function PlanNoteBoard({
   return (
     <div className="plan-note-board" aria-label="项目卡片">
       {notes.map((note) => {
-        const projectTasks = allTasks.filter((task) => note.id ? task.projectId === note.id : !projects.some((project) => project.id === task.projectId))
-        const completed = projectTasks.filter((task) => task.status === 'completed').length
+        const { count, done: completed } = totals.get(note.id)!
         const noteKey = note.id ?? 'unassigned'
         return (
-          <motion.section layout="position"
+          <motion.section
+            layout="position"
             key={noteKey}
             className={`plan-note project-${note.colorKey}`}
+            data-complete={count === completed}
+            transition={{ layout: { type: 'spring', stiffness: 440, damping: 38 } }}
             aria-label={`${note.title}项目卡片`}
           >
+            <ProjectPin />
             <header className="plan-note-header">
-              <h2 title={note.title}><span className="plan-note-avatar" aria-hidden="true">{note.title.slice(0, 2)}</span>{note.title}</h2>
-              <span
-                className="plan-note-count"
-                aria-label={`已完成 ${completed}，共 ${projectTasks.length} 项`}
-              >
-                已完成 {completed} / {projectTasks.length}
+              <h2 title={note.title}>
+                <span>{note.title}</span>
+              </h2>
+              <span className="plan-note-count" aria-label={`已完成 ${completed}，共 ${count} 项`}>
+                已完成 {completed} / {count}
               </span>
-              {!note.archived && <button className="plan-note-add" aria-label={`添加任务到 ${note.title}`} title="添加任务" onClick={() => onAdd(note.id)}><Plus size={16} /></button>}
+              {!note.archived && (
+                <button
+                  className="plan-note-add"
+                  aria-label={`添加任务到 ${note.title}`}
+                  title="添加任务"
+                  onClick={() => onAdd(note.id)}
+                >
+                  <Plus size={16} />
+                </button>
+              )}
               {note.id && (
                 <button
                   className="plan-note-manage"
@@ -89,15 +132,27 @@ export function PlanNoteBoard({
                 </button>
               )}
             </header>
-            <div className="plan-note-task-scroll" role="region" aria-label={`${note.title}任务列表`} tabIndex={note.tasks.length > 3 ? 0 : undefined}>
+            <div
+              className="project-meter"
+              aria-hidden="true"
+              style={{ '--divisions': count <= 14 ? count : 1 } as CSSProperties}
+            >
+              <span style={{ transform: `scaleX(${completed / count})` }} />
+            </div>
+            <div
+              className="plan-note-task-scroll"
+              role="region"
+              aria-label={`${note.title}任务列表`}
+              tabIndex={note.tasks.length > 3 ? 0 : undefined}
+            >
               <TaskList tasks={note.tasks} sortable={sortable} showDate={showDate} />
             </div>
             <footer className="plan-note-footer">
               <span>
                 {note.archived && '已归档 · '}
-                {completed === projectTasks.length ? '全部完成' : `${projectTasks.length - completed} 项待推进`}
+                {completed === count ? '全部完成' : `${count - completed} 项待推进`}
               </span>
-              {note.tasks.length > 3 && <small>向下滚动 · 共 {note.tasks.length} 项</small>}
+              {note.tasks.length > 3 && <small>可滚动 · 共 {note.tasks.length} 项</small>}
             </footer>
           </motion.section>
         )

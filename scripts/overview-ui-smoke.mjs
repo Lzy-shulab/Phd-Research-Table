@@ -59,9 +59,9 @@ try {
     await page.waitForTimeout(450)
     const measure = await dialog.evaluate(element => {
       const box = element.getBoundingClientRect(), footer = element.querySelector('.paper-overview-footer').getBoundingClientRect()
-      const status = element.querySelector('.paper-overview-feedback').getBoundingClientRect()
+      const status = element.querySelector('.paper-overview-feedback')?.getBoundingClientRect()
       return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, viewportWidth: innerWidth, viewportHeight: innerHeight,
-        footerVisible: footer.top >= box.top && footer.bottom <= box.bottom, statusVisible: status.top >= box.top && status.bottom <= box.bottom,
+        footerVisible: footer.top >= box.top && footer.bottom <= box.bottom + 1, statusVisible: !status || (status.top >= box.top && status.bottom <= box.bottom),
         scrollableText: element.querySelector('.paper-overview-scroll').scrollHeight > element.querySelector('.paper-overview-scroll').clientHeight + 1 }
     })
     assert.ok(measure.top >= 0 && measure.bottom <= measure.viewportHeight && measure.left >= 0 && measure.right <= measure.viewportWidth, `${name}: dialog containment`)

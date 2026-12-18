@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { addDays, parseISO, startOfWeek } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Task } from '../../../shared/types'
@@ -5,6 +6,7 @@ import { useWorkbench } from '../../stores/workbench'
 import { dateKey, formatDate } from '../../lib/dates'
 import { Button } from '../ui/button'
 import { ScheduleGrid } from './ScheduleGrid'
+import { DesktopEnglish } from '../../../english/Entrance'
 
 export function CalendarView({ tasks }: { tasks: Task[] }) {
   const selectedDate = useWorkbench((s) => s.calendarDate)
@@ -41,8 +43,15 @@ export function CalendarView({ tasks }: { tasks: Task[] }) {
           </h2>
         </div>
         <div className="calendar-view-controls">
+          <DesktopEnglish
+            day={
+              mode === 'week' && dateKey() >= dateKey(start) && dateKey() <= dateKey(last)
+                ? dateKey()
+                : selectedDate
+            }
+          />
           <Button onClick={() => setCalendar(dateKey())}>今天</Button>
-          <div className="segmented-control">
+          <SegmentedControl className="segmented-control" label="日历视图" value={mode}>
             {(['day', 'week'] as const).map((value) => (
               <button
                 key={value}
@@ -52,11 +61,10 @@ export function CalendarView({ tasks }: { tasks: Task[] }) {
                 {value === 'day' ? '日视图' : '周视图'}
               </button>
             ))}
-          </div>
+          </SegmentedControl>
         </div>
       </div>
       <ScheduleGrid dates={dates} tasks={tasks.filter((t) => t.status !== 'completed')} />
-      
     </section>
   )
 }

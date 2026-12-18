@@ -1,0 +1,163 @@
+.mobile-shell .agenda-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.agenda-heading .focus-toggle {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--accent);
+  background: var(--prism-silk), var(--prism-fill);
+  box-shadow: var(--prism-key);
+}
+.focus-toggle[aria-pressed='true'] {
+  background: var(--accent-wash);
+}
+@media (max-width: 375px) {
+  .mobile-shell .agenda-actions {
+    gap: 5px;
+  }
+  .mobile-shell .agenda-heading .button {
+    padding-inline: 10px;
+  }
+  .mobile-shell .agenda-heading .button svg {
+    display: none;
+  }
+  .agenda-heading {
+    grid-template-columns: 1fr auto;
+    column-gap: 4px;
+  }
+}
+.mobile-shell .focus-stack {
+  margin-top: 0;
+}
+.mobile-shell .agenda-heading:has(.focus-toggle[aria-pressed='true']) {
+  margin-block: 16px 4px;
+}
+.mobile-shell .focus-stack .ticket-stage {
+  padding-block: 13px 20px;
+}
+.mobile-shell .focus-stack .focus-ticket {
+  min-height: clamp(230px, 32dvh, 320px);
+}
+.mobile-shell .focus-stack .ticket-skip {
+  padding-bottom: 2px;
+}
+@media (max-height: 890px) {
+  .mobile-shell .focus-ticket {
+    --perforation: 62px;
+  }
+  .mobile-shell .focus-ticket > header {
+    padding-block: 17px 10px;
+  }
+  .mobile-shell .ticket-content {
+    padding-block: 12px;
+    gap: 8px;
+  }
+  .mobile-shell .ticket-content p {
+    font-size: max(13px, 0.87rem);
+  }
+}
+.mobile-shell .focus-stack .ticket-complete {
+  border-radius: 999px;
+}
+.mobile-shell [data-panel='tasks'] .date-strip,
+.mobile-shell .attendance-today {
+  isolation: isolate;
+  position: relative;
+  border-radius: var(--radius);
+}
+.mobile-shell [data-panel='tasks'] .date-strip::before,
+.mobile-shell .attendance-today::before {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(110deg, light-dark(#ffffffa8, #0916298a), transparent 74%),
+    var(--garden-image) center 48% / cover;
+  opacity: 0.94;
+}
+.mobile-shell [data-panel='tasks'] .date-strip::before {
+  max-height: 195px;
+  mask-image: linear-gradient(to bottom, black 38%, #0007 90%, transparent);
+}
+.mobile-shell [data-panel='tasks'] .date-grid .date-cell:not([aria-pressed='true']) {
+  background: light-dark(#ffffffb8, #0b1525bd);
+  border-radius: 15px;
+  color: var(--garden-ink);
+}
+.mobile-shell
+  [data-panel='tasks']
+  .date-strip[data-month='true']
+  .date-cell:not([aria-pressed='true']) {
+  background: light-dark(#ffffffa6, #111620a9);
+  border-radius: 10px;
+}
+.mobile-shell [data-panel='tasks'] .date-tools {
+  color: var(--garden-ink);
+}
+.mobile-shell [data-panel='tasks'] .date-tools > button:not(.today-link) {
+  position: relative;
+  color: inherit;
+  isolation: isolate;
+}
+.mobile-shell [data-panel='tasks'] .date-tools > button:not(.today-link)::before {
+  position: absolute;
+  content: '';
+  inset: 5px;
+  border-radius: 50%;
+  z-index: -1;
+  background: var(--garden-veil);
+  box-shadow: var(--prism-key);
+}
+.mobile-shell .attendance-today::before {
+  background-position: 72% 46%;
+  mask-image: linear-gradient(155deg, black, #000a 55%, transparent 92%);
+}
+.attendance-today .dial-block {
+  color: var(--garden-ink);
+  background: var(--prism-silk), light-dark(#ffffffbe, #091525cc);
+  border-radius: 18px;
+  padding: 12px 6px;
+  box-shadow: var(--prism-key);
+}
+.dial-block .matrix-time {
+  width: min(130px, 30vw);
+  max-width: 100%;
+  vertical-align: middle;
+}
+.xiaoyan-chat[data-empty='true'] .xiaoyan-main::before {
+  background:
+    radial-gradient(ellipse 74% 52% at 41% 52%, var(--garden-paper) 12%, transparent 92%),
+    var(--garden-image) 87% 12% / auto 73% no-repeat;
+  mask-image: linear-gradient(0deg, transparent 28%, #0006 65%, #0009 86%, transparent);
+}
+.xiaoyan-chat .xiaoyan-orbit {
+  max-width: 435px;
+  margin-bottom: 16px;
+}
+.xiaoyan-welcome p {
+  color: var(--garden-soft-ink);
+}
+.xiaoyan-chat .xiaoyan-suggestions {
+  margin-top: clamp(18px, 3.5vh, 38px);
+}
+@media (max-height: 650px) {
+  .xiaoyan-welcome {
+    padding-block: 6px 15px;
+  }
+  .xiaoyan-chat .xiaoyan-suggestions {
+    margin-top: 16px;
+  }
+  .xiaoyan-chat .xiaoyan-orbit {
+    max-width: 275px;
+    margin-bottom: 8px;
+  }
+  .xiaoyan-suggestions button {
+    min-height: 46px;
+  }
+}

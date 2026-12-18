@@ -1,13 +1,14 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 const option = name => process.argv.find(value => value.startsWith(`--${name}=`))?.slice(name.length + 3)
-const evidence = resolve(option('evidence') || 'test-results/widget-redesign/details')
+const evidence = resolve(option('evidence') || option('output') || 'test-results/widget-redesign/details')
 const profile = join(evidence, `isolated-data-${Date.now()}`)
 mkdirSync(profile, { recursive: true })
-const exe = option('executable')
+const exe = option('executable') || process.env.WORKBENCH_TEST_EXECUTABLE
 const env = { ...process.env, WORKBENCH_DATA_DIR: profile, WORKBENCH_DISABLE_ARXIV_AUTO: '1',
   WORKBENCH_DISABLE_METADATA_AUTO: '1', WORKBENCH_DISABLE_ENCOURAGEMENT_AUTO: '1', WORKBENCH_DISABLE_NOTIFICATIONS: '1' }
 delete env.ELECTRON_RUN_AS_NODE
@@ -18,14 +19,15 @@ let app
 try {
   app = await electron.launch({ executablePath: resolve(exe || 'node_modules/electron/dist/electron.exe'), args: [...(exe ? [] : ['.']), '--desktop-widget'], env })
   const rail = await app.firstWindow()
-  await rail.getByRole('button', { name: '打卡记录', exact: true }).waitFor()
-  await rail.getByRole('button', { name: '打卡记录', exact: true }).click()
+  await rail.locator('#workbench').waitFor()
+  await openShortcut(rail, '打卡记录')
   let page
   for (let index = 0; index < 100 && !page; index++) {
     page = app.windows().find(window => window.url().includes('widget.html'))
     if (!page) await new Promise(resolve => setTimeout(resolve, 100))
   }
   assert.ok(page, 'Desktop check-in panel opened')
+  page.setDefaultTimeout(9000)
   page.on('pageerror', error => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('.desktop-today:not(:disabled)').waitFor()
@@ -81,11 +83,16 @@ try {
   assert.ok(scroll.full > scroll.height)
   await list.hover(); await page.mouse.wheel(0, 1600)
   await page.waitForFunction(() => document.querySelector('.widget-attendance-list').scrollTop > 100)
-  await page.getByRole('button', { name: `编辑 ${today} 打卡`, exact: true }).click()
+  const chosenDate = page.getByRole('button', { name: `编辑 ${today} 打卡`, exact: true })
+  await chosenDate.scrollIntoViewIfNeeded()
+  const priorScroll = await list.evaluate(element => element.scrollTop)
+  await chosenDate.click()
   assert.equal(await page.getByLabel('打卡日期', { exact: true }).inputValue(), today)
   await shot('checkin-100')
   await page.getByRole('button', { name: '返回打卡记录', exact: true }).click()
-  assert.ok(await list.evaluate(element => element.scrollTop) > 100)
+  await chosenDate.waitFor()
+  assert.ok(Math.abs(await list.evaluate(element => element.scrollTop) - priorScroll) < 2)
+  assert.ok(await chosenDate.evaluate(element => element === document.activeElement), 'return focus to selected day')
   await list.focus(); await page.keyboard.press('End')
   await page.getByRole('button', { name: `编辑 ${month}-${daysInMonth} 打卡`, exact: true }).scrollIntoViewIfNeeded()
   await shot('month-bottom-100')
@@ -103,13 +110,17 @@ try {
   await page.getByRole('slider', { name: '玻璃浓度', exact: true }).focus()
   await page.keyboard.press('Home')
   await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--glass-opacity').trim() === '0.35')
-  const alpha = await page.locator('.widget-sheet').evaluate(element => getComputedStyle(element).backgroundColor)
-  assert.ok(alpha && alpha !== 'transparent')
+  const alpha = await page.locator('.desktop-route').evaluate(element => getComputedStyle(element).backgroundColor)
+  assert.notEqual(alpha, 'rgba(0, 0, 0, 0)', 'one visible surface behind the sheet')
+  assert.equal(await page.locator('.widget-sheet').evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)')
+  assert.equal(await page.locator('.desktop-panel').evaluate(element => getComputedStyle(element).opacity), '0')
   await page.getByRole('dialog').getByRole('button', { name: /天气城市/ }).click()
-  await page.getByRole('button', { name: '返回打卡记录' }).click()
+  await page.getByRole('button', { name: '返回面板设置' }).click()
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.sheetLink), 'city')
   await close()
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), '面板设置')
   await preferences({ glassOpacity: 0.62 })
-  pass('all secondary pages share transparent material; opacity saves and nested back navigation works')
+  pass('appearance controls, nested navigation, scroll and keyboard focus restoration')
   for (const scale of [0.75, 0.6]) {
     await preferences({ scale })
     await page.waitForFunction(scale => Math.abs(Number(getComputedStyle(document.documentElement).getPropertyValue('--widget-scale')) - scale) < .001, scale)

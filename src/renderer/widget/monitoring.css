@@ -1,0 +1,108 @@
+/* Resource monitors use blue for utilisation and indigo for allocated memory.
+   Empty, busy and attention states also have text labels. */
+.gpu-tabs { display: flex; }
+.gpu-tabs .gpu-refresh {
+  flex: 0 0 39px;
+  padding: 5px;
+  min-width: 0;
+  color: var(--accent);
+  margin: 0;
+}
+.gpu-refresh > svg { width: 20px; height: 20px; }
+.gpu-alert-switch {
+  margin: 0 var(--panel-inset) 12px;
+  padding: 10px 15px;
+  border: none;
+  background: var(--card-glass);
+  font: var(--button-md);
+  border-radius: var(--radius-card);
+  min-height: 45px;
+}
+.gpu-alert-switch > span { gap: 9px; }
+.gpu-alert-switch > span svg { width: 20px; height: 20px; color: var(--muted); }
+.gpu-alert-switch:has(:checked) > span svg { color: var(--accent); }
+.gpu-summary,.gpu-tunnel-summary {
+  margin: 0 var(--panel-inset) 12px;
+  padding: 11px 0;
+  border: none;
+  gap: 0;
+  background: var(--card-glass);
+  border-radius: var(--radius-card);
+}
+.gpu-summary > div { flex-direction: row; align-items: center; justify-content: center; gap: 7px; background: transparent; }
+.gpu-summary strong { font: var(--heading-5); color: var(--ink); font-variant-numeric: var(--number-spacing); }
+.gpu-summary span { font: var(--body-6); color: var(--muted); }
+.gpu-summary > div + div { border-inline-start: 1px solid var(--separator); }
+.gpu-summary .idle :is(strong,span) { color: var(--positive); }
+.gpu-server h2 { margin: 7px 2px 10px; gap: 7px; font: var(--title-3); }
+.gpu-server h2 > svg { color: var(--positive); }
+.gpu-server h2 small { font: var(--caption-2); color: var(--muted); }
+.gpu-device,.gpu-tunnel,.gpu-ssh-sync {
+  border: none;
+  padding: 15px 16px;
+  margin-bottom: 12px;
+  background: var(--card-glass);
+  border-radius: var(--radius-card);
+  box-shadow: var(--card-shadow);
+}
+.gpu-device > header,.gpu-tunnel > header { flex-wrap: wrap; gap: 8px; }
+.gpu-device > header > strong { font: 600 16px/23px var(--desktop-font); }
+.gpu-device > header > span { white-space: normal; overflow-wrap: anywhere; font: var(--body-6); color: var(--muted); }
+.gpu-state { font: 500 13px/19px var(--desktop-font); color: var(--muted); border-radius: 30px; padding: 3px 9px; }
+.gpu-state.idle,.gpu-state.online { color: var(--positive); background: var(--positive-wash); }
+.gpu-state.busy { color: var(--selection-ink); background: var(--accent-wash); }
+.gpu-state.unknown,.gpu-state.offline { color: var(--muted); background: var(--fill); }
+.gpu-metrics { grid-template-columns: 1fr; gap: 10px; margin-top: 13px; }
+.gpu-metrics > div > span { margin: 0 0 5px; font: var(--caption-2); color: var(--muted); }
+.gpu-metrics > div > span strong { font-size: 14px; font-weight: 500; color: var(--ink); }
+.gpu-meter { height: 7px; border-radius: var(--radius-pill); background: var(--fill-active); overflow: hidden; }
+.gpu-meter > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), light-dark(#2b9ee0,#47c5f5));
+  transform-origin: left center;
+  transition: transform 385ms var(--motion-ease);
+}
+.gpu-meter.memory > i { background: linear-gradient(90deg,var(--indigo),light-dark(#9262df,#c188fc)); }
+.gpu-owners { margin-top: 14px; }
+.gpu-owner-edit { margin: 0; background: var(--fill); color: var(--muted); min-height: 33px; padding: 5px 11px; border-radius: var(--radius-pill); }
+.gpu-owner-edit svg { width: 17px; height: 17px; }
+.gpu-owner-edit:is(:hover,[aria-expanded='true']) { background: var(--selection); color: var(--selection-ink); }
+.gpu-owner-form { padding: 13px 0 0; border-top: 1px solid var(--divider); }
+.gpu-owner-options label { background: var(--fill); border-radius: 9px; }
+.gpu-owner-options label:has(input:checked) { background: var(--accent-soft); color: var(--selection-ink); }
+.gpu-owner-actions button,.desktop-action { border: 0; border-radius: var(--radius-pill); color: var(--accent); background: var(--accent-wash); padding: 7px 13px; }
+.gpu-owner-actions button[type='submit'],.gpu-empty .desktop-action { background: var(--accent); color: var(--on-accent); }
+.gpu-tunnel-summary { gap: 13px; padding-inline: 15px; justify-content: space-between; align-items: baseline; }
+.gpu-tunnel-address { background: var(--fill); border: none; border-radius: 11px; }
+.gpu-tunnel-address button { color: var(--accent); }
+.gpu-tunnel-address button:hover { color: var(--selection-ink); background: var(--selection); }
+.gpu-notice,.codex-notice { font: var(--body-6); padding: 10px 14px; background: var(--caution-wash); color: var(--caution); border-radius: var(--radius-control); }
+.gpu-notice { margin-inline: var(--panel-inset); }
+.codex-content { padding-top: 3px; }
+.codex-section-title { margin: 2px 2px 11px; font: var(--title-3); color: var(--ink); }
+.codex-windows {
+  padding: 21px 0;
+  margin-bottom: 14px;
+  background: var(--card-glass);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--radius-card);
+  gap: 0;
+}
+.codex-window { padding: 0 13px; background: transparent; border: none; gap: 13px; }
+.codex-window + .codex-window { border-inline-start: 1px solid var(--separator); }
+.codex-window h3 { margin: 0; font: var(--title-3); }
+.codex-window .progress-ring { margin: 0; color: var(--green); width: 133px; height: 133px; }
+.codex-window:nth-child(2) .progress-ring { color: var(--blue); }
+.codex-window.is-low .progress-ring { color: var(--orange); }
+.codex-window .progress-ring-label strong { font: var(--heading-4); }
+.codex-window time { font: var(--body-6); font-variant-numeric: var(--number-spacing); }
+.codex-window time span { color: var(--subtle); font: var(--caption-2); margin-top: 2px; }
+.codex-resets { background: var(--card-glass); box-shadow: var(--card-shadow); }
+.codex-reset-toggle { padding: 14px 16px; min-height: 56px; font: var(--title-3); gap: 10px; }
+.codex-reset-toggle:hover { background: var(--field-hover); }
+.codex-reset-toggle strong { color: var(--ink); font: var(--heading-6); }
+.codex-reset-toggle > svg:first-child { color: var(--accent); width: 21px; height: 21px; }
+.codex-reset-details { padding: 0 16px 15px; color: var(--muted); }

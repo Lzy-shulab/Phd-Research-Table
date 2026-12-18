@@ -1,5 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { CalendarClock, ChevronDown, Sparkles, Plus } from 'lucide-react'
+import { CalendarClock, ChevronDown, CirclePlus, Sparkles, Plus } from 'lucide-react'
 import { useAssistant, assistantConfigured } from '../../stores/assistant'
 import { useWorkbench } from '../../stores/workbench'
 import type { TaskCreate, TaskTemplate } from '../../../shared/types'
@@ -26,6 +26,7 @@ export function QuickCapture({
   const configured = assistantConfigured(settings)
   const recognitionEnabled = settings?.quickRecognitionEnabled ?? false
   const input = useRef<HTMLInputElement>(null)
+  const more = useRef<HTMLDetailsElement>(null)
   const request = useWorkbench((s) => s.captureRequest)
   const projects = useWorkbench((s) => s.projects).filter((p) => !p.archivedAt)
   const [chosenProject, setChosenProject] = useState('')
@@ -56,6 +57,21 @@ export function QuickCapture({
   useEffect(() => {
     if (request > 0) input.current?.focus()
   }, [request])
+  useEffect(() => {
+    setScheduledDate(defaults.scheduledDate ?? '')
+  }, [defaults.scheduledDate])
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      const menu = more.current
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [])
   useEffect(() => { void window.workbench.taskTemplates().then((result) => { if (result.ok) setTemplates(result.data) }) }, [])
   useEffect(() => {
     if (title) localStorage.setItem('workbench.quick-capture', title)
@@ -96,7 +112,7 @@ export function QuickCapture({
           await submit()
         }}
       >
-        <Plus size={18} />
+        <CirclePlus size={21} aria-hidden="true" />
         <input
           ref={input}
           aria-label="添加一个研究任务"
@@ -113,7 +129,12 @@ export function QuickCapture({
           allowAutomatic={recognitionEnabled}
         />
         {!recognitionEnabled && <div className="capture-date" title={`安排日期：${scheduledDate || context}`}><DateInput label="新任务安排日期" value={scheduledDate} onChange={setScheduledDate} /></div>}
-        <details className="capture-more">
+        <details ref={more} className="capture-more" onKeyDown={event => {
+          if (event.key !== 'Escape' || !event.currentTarget.open) return
+          event.stopPropagation()
+          event.currentTarget.open = false
+          event.currentTarget.querySelector('summary')?.focus()
+        }}>
           <summary aria-label="更多任务选项">更多选项{recognitionEnabled && <Sparkles size={13} aria-label="智能识别已开启" />}<ChevronDown size={14} /></summary>
           <div className="capture-more-controls">
             

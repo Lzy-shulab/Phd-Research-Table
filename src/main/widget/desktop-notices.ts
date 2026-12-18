@@ -9,6 +9,21 @@ const notice = z.object({ id: z.string(), kind: z.enum(['checkin', 'gpu', 'cpola
 const storage = z.object({ events: z.array(notice), receipts: z.record(z.string(), z.number()) })
 const receiptLifetime = 31 * 86_400_000
 
+const streamKey = (item: DesktopNotice) => {
+  if (item.kind === 'cpolar') return 'cpolar'
+  if (item.kind === 'gpu') return item.id.replace(/:\d+$/, '')
+  return item.id
+}
+
+const latestByStream = (items: DesktopNotice[]) => {
+  const latest = new Map<string, DesktopNotice>()
+  for (const item of items) {
+    const key = streamKey(item), previous = latest.get(key)
+    if (!previous || item.at >= previous.at) latest.set(key, item)
+  }
+  return [...latest.values()]
+}
+
 export class DesktopNotices {
   private checkins: DesktopNotice[] = []
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -20,7 +35,7 @@ export class DesktopNotices {
 
   pending(): DesktopNotice[] {
     const { events, receipts } = this.read()
-    return [...this.checkins, ...events].filter(item => !(item.id in receipts)).sort((a, b) => a.at - b.at)
+    return latestByStream([...this.checkins, ...events].filter(item => !(item.id in receipts))).sort((a, b) => a.at - b.at)
   }
 
   setCheckins(items: DesktopNotice[]) {
@@ -33,7 +48,8 @@ export class DesktopNotices {
   publish(item: DesktopNotice) {
     if (this.paused()) return
     const saved = this.read()
-    this.settings().setDesktopNotices({ ...saved, events: [...saved.events.filter(old => old.id !== item.id), item] })
+    const key = streamKey(item)
+    this.settings().setDesktopNotices({ ...saved, events: [...saved.events.filter(old => streamKey(old) !== key), item] })
     this.changed(true)
   }
 
@@ -43,7 +59,8 @@ export class DesktopNotices {
     const scheduled = event?.kind === 'task' || this.checkins.some(item => item.id === id)
     if (!event && !scheduled) return
     const receipts = scheduled ? { ...Object.fromEntries(Object.entries(saved.receipts).filter(([, at]) => Date.now() - at < receiptLifetime)), [id]: Date.now() } : saved.receipts
-    this.settings().setDesktopNotices({ events: saved.events.filter(item => item.id !== id), receipts })
+    const key = event ? streamKey(event) : id
+    this.settings().setDesktopNotices({ events: saved.events.filter(item => streamKey(item) !== key), receipts })
     this.changed(false)
   }
 

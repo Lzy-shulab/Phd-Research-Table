@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ const pageWith = async needle => { for (let i = 0; i < 100; i++) { const page = 
 const pass = text => { checks.push(text); console.log('PASS', text) }
 try {
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button', { name: 'GPU 监控', exact: true }).click()
+  await openShortcut(rail, 'GPU 监控')
   const panel = await pageWith('widget.html')
   await panel.getByRole('switch', { name: 'GPU 空闲提醒' }).uncheck()
   assert.equal(unwrap(await panel.evaluate(() => window.workbench.gpuMonitor())).alerts.enabled, false)
@@ -37,7 +38,7 @@ try {
   const upcoming = unwrap(await main.evaluate(revisionDueDate => window.workbench.createSubmission({ title: '面向复杂工业场景的多模态表面缺陷识别', journal: 'IEEE Transactions on Industrial Informatics', manuscriptId: 'TII-2026-1042', stages: [{ name: '已投稿', occurredOn: '2026-10-01' }, { name: '外审中', occurredOn: '2026-10-12' }, { name: '大修', occurredOn: '2026-11-01' }], revisionDueDate, reminderEnabled: false, reminderDays: 3, notes: '补充跨域实验，整理审稿意见对应的修改。' }), due.toLocaleDateString('en-CA')))
   unwrap(await main.evaluate(() => window.workbench.createSubmission({ title: 'Robust Multimodal Perception under Distribution Shift', journal: 'Pattern Recognition', manuscriptId: 'PR-2026-2031', stages: [{ name: '已投稿', occurredOn: '2026-10-20' }, { name: '编辑处理中', occurredOn: '2026-10-28' }], revisionDueDate: null, reminderEnabled: false, reminderDays: 3, notes: '' })))
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => w.webContents.getURL().includes('index.html')).minimize())
-  await rail.getByRole('button', { name: '论文阅读', exact: true }).click()
+  await openShortcut(rail, '论文阅读')
   await panel.getByRole('button', { name: '展开目录', exact: true }).click()
   await panel.getByRole('button', { name: '折叠 视觉研究', exact: true }).click()
   assert.equal(await panel.getByRole('button', { name: '在读文献', exact: true }).count(), 0)
@@ -60,7 +61,7 @@ try {
   await panel.waitForTimeout(250)
   await panel.screenshot({ path: join(output, 'reading-list.png'), scale: 'css' })
   pass('top-to-bottom directory, nested folders and selected-folder PDF drop work')
-  await rail.getByRole('button', { name: '论文投稿', exact: true }).click()
+  await openShortcut(rail, '论文投稿')
   await panel.getByRole('button', { name: upcoming.title, exact: true }).waitFor()
   assert.ok(await panel.locator('.submission-title').first().evaluate(element => parseFloat(getComputedStyle(element).fontSize) >= 18))
   await panel.waitForTimeout(400)

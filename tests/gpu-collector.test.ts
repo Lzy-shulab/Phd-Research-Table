@@ -22,7 +22,8 @@ describe('remote GPU collection', () => {
     const end = response(null, JSON.stringify(snapshot))
     expect(await collectRemoteGpu()).toEqual(snapshot)
     expect(execFile.mock.calls[0]?.[1]).toEqual(expect.arrayContaining(['BatchMode=yes', 'YunBensheng', 'python3', '-']))
-    expect(end).toHaveBeenCalledWith(expect.stringContaining("'--dry-run'"))
+    expect(end).toHaveBeenCalledWith(expect.stringContaining("'--once','--print-result'"))
+    expect(end).toHaveBeenCalledWith(expect.stringContaining('os.kill(int(pid),signal.SIGUSR1)'))
   })
 
   it.each([

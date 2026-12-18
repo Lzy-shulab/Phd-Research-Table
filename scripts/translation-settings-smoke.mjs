@@ -30,16 +30,16 @@ try {
   const initial = await page.evaluate(() => window.workbench.translationProfiles())
   assert.equal(initial.ok, true)
   assert.equal(initial.data.activeId, 'siliconflow-api')
-  assert.equal(initial.data.profiles.length, 4)
+  assert.deepEqual(initial.data.profiles.map(p => p.id).sort(), ['codex-cli', 'gemini-flash-lite', 'openrouter-free', 'pdf2zh-free', 'siliconflow-api'])
   assert.equal(initial.data.profiles.find((item) => item.id === 'pdf2zh-free').ready, true)
   assert.equal(initial.data.profiles.find((item) => item.id === 'siliconflow-api').ready, false)
 
   await page.getByRole('button', { name: /OpenRouter 免费模型路由/ }).click()
   await page.getByLabel('API 密钥').fill('smoke-placeholder-key')
   await page.getByRole('button', { name: '保存配置', exact: true }).click()
-  await page.getByText('已保存密钥；页面和接口均不会返回明文。').waitFor()
+  await page.getByPlaceholder('已安全保存；留空则不修改').waitFor()
   await page.getByRole('button', { name: '使用此配置', exact: true }).click()
-  await page.getByText('本地配置已就绪：OpenRouter 免费模型路由', { exact: true }).waitFor()
+  await page.locator('.translation-profile-option').filter({hasText: 'OpenRouter 免费模型路由'}).getByText('当前', { exact: true }).waitFor()
 
   const configured = await page.evaluate(() => window.workbench.translationProfiles())
   assert.equal(configured.ok, true)
@@ -49,7 +49,7 @@ try {
 
   await page.getByRole('button', { name: /PDF2zh 公益免费服务/ }).click()
   await page.getByRole('button', { name: '使用此配置', exact: true }).click()
-  await page.getByText('本地配置已就绪：PDF2zh 公益免费服务', { exact: true }).waitFor()
+  await page.locator('.translation-profile-option').filter({hasText: 'PDF2zh 公益免费服务'}).getByText('当前', { exact: true }).waitFor()
   await page.screenshot({ path: resolve(evidence, 'settings.png'), animations: 'disabled', scale: 'css' })
 
   assert.deepEqual(errors, [])

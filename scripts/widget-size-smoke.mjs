@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -17,34 +18,46 @@ const unwrap = result => { assert.equal(result.ok, true, JSON.stringify(result))
 const pass = name => { checks.push(name); console.log('PASS', name) }
 async function launch() {
   app = await electron.launch({ executablePath: resolve(exe || 'node_modules/electron/dist/electron.exe'), args: [...(exe ? [] : ['.']), '--desktop-widget'], env })
-  widget = await app.firstWindow()
+  const rail = await app.firstWindow()
+  await openShortcut(rail, '打卡记录')
+  widget = undefined
+  for(let n=0; n < 100 && !widget; n++) {
+    widget=app.windows().find(w=>w.url().includes('widget.html'))
+    if (!widget) await new Promise(resolve=>setTimeout(resolve,75))
+  }
+  assert.ok(widget)
+  widget.setDefaultTimeout(10000)
+  await widget.emulateMedia({ reducedMotion: 'reduce' })
   widget.on('pageerror', error => errors.push(error.message))
-  await widget.waitForFunction(() => document.querySelector('.widget-today') && !document.querySelector('.widget-today').disabled)
+  await widget.locator('.desktop-today:not(:disabled)').waitFor()
+  await widget.waitForFunction(() => !document.querySelector('.desktop-route').getAnimations().length)
 }
 async function geometry() {
   return widget.evaluate(() => {
     const bounds = element => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
-    return { shell: bounds(document.querySelector('.widget-shell')), buttons: [...document.querySelectorAll('.widget-actions > button')].map(bounds),
-      clock: bounds(document.querySelector('.widget-clock')), viewport: { width: innerWidth, height: innerHeight },
-      dialog: document.querySelector('dialog[open]') ? bounds(document.querySelector('dialog[open]')) : null }
+    return { shell: bounds(document.querySelector('.desktop-route')), buttons: [...document.querySelectorAll('.desktop-checkin-actions > button')].map(bounds),
+      clock: bounds(document.querySelector('.desktop-clock-row time')), viewport: { width: innerWidth, height: innerHeight },
+      dialog: document.querySelector('.widget-sheet') ? bounds(document.querySelector('.widget-sheet')) : null }
   })
 }
-async function sized(scale, compact = false) {
-  await widget.waitForFunction(({ scale, compact }) => {
-    const shell = document.querySelector('.widget-shell').getBoundingClientRect()
-    return Math.abs(shell.width - 420 * scale) < 0.1 && Math.abs(shell.height - (compact ? 192 : 614) * scale) < 0.1
-      && Math.abs(innerHeight - Math.ceil((compact ? 216 : 638) * scale)) <= 1
-  }, { scale, compact })
+async function sized(scale, focus = false) {
+  await widget.waitForFunction(({ scale, focus }) => {
+    const shell = document.querySelector('.desktop-route').getBoundingClientRect()
+    return Number(document.documentElement.style.getPropertyValue('--widget-scale')) === scale
+      && Math.abs(shell.width - 500 * scale) <= 1.5 && Math.abs(shell.height - 800 * scale) <= 1.5
+      && Math.abs(innerHeight - Math.ceil(800 * scale)) <= 1 && !!document.querySelector('.desktop-focus') === focus
+  }, { scale, focus })
   const value = await geometry()
-  assert.ok(Math.abs(value.viewport.width - Math.ceil(444 * scale)) <= 1)
-  for (const button of value.buttons) assert.ok(button.width >= 150 * scale && button.height >= 44 * scale)
+  assert.ok(Math.abs(value.viewport.width - Math.ceil(500 * scale)) <= 1)
+  assert.equal(value.buttons.length,focus ? 0 : 3)
+  for (const button of value.buttons) assert.ok(button.width >= 135 * scale && button.height >= 36 * scale - .1,JSON.stringify(value))
   return value
 }
 try {
   await launch()
   const initial = unwrap(await widget.evaluate(() => window.workbench.widgetSnapshot()))
   assert.equal(initial.preferences.scale, null)
-  assert.ok(initial.scale <= 0.75)
+  assert.ok(initial.scale > 0 && initial.scale <= 1)
   const automatic = await sized(initial.scale)
   await widget.screenshot({ path: join(evidence, 'automatic.png'), omitBackground: true })
   const cornerAlpha = await app.evaluate(({ nativeImage }, path) => nativeImage.createFromPath(path).toBitmap()[3], join(evidence, 'automatic.png'))
@@ -63,12 +76,13 @@ try {
   await widget.getByRole('slider', { name: '面板大小', exact: true }).press('ArrowDown')
   await sized(0.6)
   layout = await geometry()
-  assert.ok(Math.abs(layout.dialog.width - 252) < 0.1)
+  assert.ok(Math.abs(layout.dialog.width - 300) <= 1)
   await widget.screenshot({ path: join(evidence, 'size-settings.png'), omitBackground: true })
   await widget.getByRole('button', { name: '关闭面板', exact: true }).click()
   await widget.screenshot({ path: join(evidence, 'manual-60.png'), omitBackground: true })
   pass('size slider scales the panel, all controls and the settings sheet together')
   await widget.getByRole('button', { name: '填写打卡起止时间', exact: true }).click()
+  await widget.getByRole('button', { name: '补录时段' }).click()
   const inputLayout = await geometry()
   assert.ok(inputLayout.dialog.x >= 0 && inputLayout.dialog.x + inputLayout.dialog.width <= inputLayout.viewport.width)
   await widget.getByLabel('开始时间', { exact: true }).fill('09:00')
@@ -81,7 +95,7 @@ try {
   await sized(0.6, true)
   await widget.screenshot({ path: join(evidence, 'focus-60.png'), omitBackground: true })
   assert.deepEqual(unwrap(await widget.evaluate(() => window.workbench.researchReport())), beforeFocus)
-  await widget.keyboard.press('Escape')
+  await widget.getByRole('button', { name: '结束心流', exact: true }).click()
   await sized(0.6)
   pass('scaled manual entry and focus animation remain functional without changing attendance')
   await app.close(); app = null

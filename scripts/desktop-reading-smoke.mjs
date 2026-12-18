@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -18,11 +19,11 @@ const pass=x=>{checks.push(x);console.log('PASS',x)}
 const pageWith=async text=>{for(let i=0;i<100;i++){const p=app.windows().find(p=>p.url().includes(text));if(p)return p;await new Promise(r=>setTimeout(r,100))}throw Error('Missing '+text)}
 try {
   const rail=await pageWith('rail.html')
-  await rail.getByRole('button',{name:'论文阅读',exact:true}).waitFor()
+  await rail.locator('#workbench').waitFor()
   assert.equal(app.windows().length,1)
-  const point=await rail.locator('[data-panel="reading"]').evaluate(button=>{
-    const box=button.getBoundingClientRect(), slot=button.parentElement.getBoundingClientRect()
-    return {x:(Math.max(0,box.left,slot.left)+Math.min(innerWidth,box.right,slot.right))/2,y:box.y+box.height/2}
+  const point=await rail.locator('#workbench').evaluate(button=>{
+    const box=button.getBoundingClientRect()
+    return {x:box.x+box.width/2,y:box.y+box.height/2}
   })
   const cdp=await app.context().newCDPSession(rail)
   const drag={items:[],files:[resolve('tests/fixtures/translation-check.pdf')],dragOperationsMask:1}
@@ -35,7 +36,7 @@ try {
   assert.equal(data.papers[0].translationStatus,'idle')
   assert.ok(data.papers[0].sourcePath.startsWith(env.WORKBENCH_DATA_DIR))
   pass('native-path PDF drop on rail saves to the isolated library without starting workbench')
-  await reading.waitForFunction(()=>getComputedStyle(document.querySelector('.desktop-panel')).transform==='none')
+  await reading.waitForFunction(()=>['.desktop-panel','.desktop-route'].every(name=>{ const e=document.querySelector(name); return e && !e.getAnimations().length && getComputedStyle(e).transform==='none' }))
   const geometry=await reading.evaluate(()=>{const r=document.querySelector('.desktop-panel').getBoundingClientRect();return {width:innerWidth,height:innerHeight,x:r.x,y:r.y,panelWidth:r.width,panelHeight:r.height,font:parseFloat(getComputedStyle(document.querySelector('.reading-paper-title')).fontSize)}})
   assert.equal(geometry.x,0);assert.equal(geometry.y,0);assert.ok(Math.abs(geometry.panelWidth-geometry.width)<1);assert.ok(Math.abs(geometry.panelHeight-geometry.height)<1);assert.ok(geometry.font>=16)
   await reading.waitForTimeout(700)
@@ -58,7 +59,7 @@ try {
   const folder=unwrap(await main.evaluate(()=>window.workbench.createFolder({name:'桌面阅读测试',parentId:null})))
   unwrap(await main.evaluate(({id,folderId})=>window.workbench.updatePaper(id,{folderId}),{id:data.papers[0].id,folderId:folder.id}))
   await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('index.html')).minimize())
-  await rail.getByRole('button',{name:'论文阅读',exact:true}).click()
+  await openShortcut(rail, '论文阅读')
   await reading.getByRole('button',{name:'展开目录',exact:true}).click()
   await reading.getByRole('button',{name:'桌面阅读测试',exact:true}).click()
   await reading.getByRole('button',{name:'translation-check',exact:true}).waitFor()
@@ -90,7 +91,8 @@ try {
   }
   await reading.locator('[role="progressbar"][aria-valuenow="42"]').waitFor()
   await reading.getByText('阶段进度 21 / 50',{exact:true}).waitFor()
-  await rail.getByText('42%',{exact:true}).waitFor()
+  await rail.mouse.move(1,1)
+  await rail.locator('.mini-reading').filter({hasText:'42%'}).waitFor()
   await reading.waitForTimeout(700)
   await reading.screenshot({path:join(output,'reading-progress.png'),scale:'css'})
   await rail.screenshot({path:join(output,'rail-progress.png'),scale:'css'})
@@ -100,7 +102,7 @@ try {
     await reading.getByRole('progressbar',{name:'论文翻译进度'}).waitFor({state:'hidden'})
     pass('the desktop action queues, resumes and completes a job through the test engine process')
   }
-  await rail.getByRole('button',{name:'打卡记录',exact:true}).click()
+  await openShortcut(rail, '打卡记录')
   const checkin=await pageWith('panel=checkin')
   await checkin.getByRole('progressbar',{name:'本周研究进度'}).waitFor()
   await checkin.waitForTimeout(700)
@@ -119,7 +121,7 @@ try {
     await new Promise(r=>setTimeout(r,50))
   }
   assert.equal(await checkinVisible(),false)
-  await rail.getByRole('button',{name:'打卡记录',exact:true}).click()
+  await openShortcut(rail, '打卡记录')
   await checkin.waitForTimeout(250)
   assert.ok(await checkin.evaluate(()=>Number(getComputedStyle(document.querySelector('.desktop-header')).opacity)>.9))
   assert.ok(await checkin.getByRole('progressbar',{name:'本周研究进度'}).isVisible())

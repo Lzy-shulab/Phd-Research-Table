@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -28,7 +29,7 @@ try {
     process.env.WORKBENCH_DISABLE_GPU_AUTO = '0'
   })
   const rail = await app.firstWindow()
-  await rail.locator('[data-panel=gpu]').click()
+  await openShortcut(rail, 'GPU 监控')
   await waitForAsync(rail, () => Boolean(document.querySelector('[data-panel=gpu][aria-pressed=true]')))
   const panel = app.windows().find(page => page.url().includes('widget.html'))
   await panel.waitForFunction(() => !document.querySelector('[aria-label="刷新监控"]')?.disabled)

@@ -1,10 +1,11 @@
+import { DeskCompanion } from '../art/DeskCompanion'
+import { SegmentedControl } from '../ui/SegmentedControl'
 import { useState } from 'react'
 import { BookOpen, Clock3, Download, ExternalLink, EyeOff, Rss, Settings2, Star } from 'lucide-react'
 import { libraryAction, useLibrary } from '../../stores/library'
 import { Button } from '../ui/button'
 import { ArxivSettingsDialog } from './ArxivDailyPanel'
 import { PdfReader } from './PdfReader'
-import './paper-daily.css'
 
 export function PaperDailyPanel() {
   const daily = useLibrary(state => state.paperDaily)
@@ -17,6 +18,7 @@ export function PaperDailyPanel() {
   return <main className="literature-workspace">
     <header className="workspace-header library-header">
       <div className="heading-line"><h1>Paper Daily</h1><span className="library-count">{daily.entries.filter(entry => !entry.favorite).length} 篇待筛选</span></div>
+      <DeskCompanion section="literature" />
       <div className="workspace-actions">
         <Button variant="ghost" aria-label="检索设置" title="与 Arxiv Daily 共用检索设置" disabled={arxivRunning || daily.running} onClick={() => setConfiguring(true)}><Settings2 size={16} />检索设置</Button>
         {daily.running ? <Button onClick={() => void libraryAction(window.workbench.cancelPaperDaily())}>停止检索</Button>
@@ -33,10 +35,10 @@ export function PaperDailyPanel() {
           {(daily.message || daily.lastRun) && <span role="status">{daily.running && <span className="tiny-spinner" />}{daily.message || `最近检索 ${new Date(daily.lastRun).toLocaleString('zh-CN')}`}</span>}
         </div>
       </section>
-      <div className="segmented-control paper-daily-filters" role="group" aria-label="Paper Daily 筛选">
+      <SegmentedControl className="segmented-control paper-daily-filters" label="Paper Daily 筛选" value={String(favorite)}>
         <button aria-pressed={!favorite} onClick={() => setFavorite(false)}>待筛选</button>
         <button aria-pressed={favorite} onClick={() => setFavorite(true)}>已收藏 {daily.entries.filter(entry => entry.favorite).length}</button>
-      </div>
+      </SegmentedControl>
       {entries.length ? <ul className="paper-daily-list" key={String(favorite)} aria-label={favorite ? '已收藏论文' : '待筛选论文'}>{entries.map(entry => {
         const paper = papers.find(item => item.id === entry.paperId)
         const downloading = daily.downloading.includes(entry.id)

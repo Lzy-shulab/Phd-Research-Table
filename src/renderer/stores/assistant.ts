@@ -14,7 +14,7 @@ interface AssistantState {
   error: string
   load: () => Promise<void>
   show: (text?: string, projectId?: string | null) => void
-  send: (text: string, projectId: string | null) => Promise<boolean>
+  send: (text: string, projectId: string | null, inline?: boolean) => Promise<boolean>
   setQuickRecognition: (enabled: boolean) => Promise<boolean>
 }
 let lastRequest: { signature: string; id: string } | null = null
@@ -51,12 +51,12 @@ export const useAssistant = create<AssistantState>((set, get) => ({
       set({ recognitionSaving: false })
     }
   },
-  send: async (text, projectId) => {
+  send: async (text, projectId, inline = false) => {
     if (get().busy || !text.trim()) return false
     const combined = get().context ? `${get().context}\n补充：${text.trim()}` : text.trim()
     const signature = JSON.stringify([combined, projectId])
     if (lastRequest?.signature !== signature) lastRequest = { signature, id: crypto.randomUUID() }
-    set({ busy: true, open: true, draft: text, projectId, error: '', result: null })
+    set({ busy: true, open: !inline, draft: text, projectId, error: '', result: null })
     try {
       const response = await window.workbench.planWithAssistant({ requestId: lastRequest.id, text: combined, projectId })
       if (!response.ok) throw new Error(response.error.message)

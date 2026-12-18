@@ -75,7 +75,7 @@ try {
   for (const panel of [activity, checkins]) {
     assert.equal(await panel.locator('[data-date="2026-09-25"] .report-day-badge').innerText(), '法')
     assert.equal(await panel.locator('[data-date="2026-09-19"] .report-day-badge').innerText(), '休')
-    assert.equal(await panel.locator('[data-date="2026-09-20"] .report-day-badge').count(), 0)
+    assert.equal(await panel.locator('[data-date="2026-09-20"] .report-day-badge').innerText(), '班')
   }
   pass('automatic cross-page records, undated legacy handling, click/keyboard details and holiday marks')
   const clockGoal = page.getByRole('article', { name: '打卡时长', exact: true })
@@ -108,13 +108,13 @@ try {
   await nav('设置'); await page.getByRole('heading', { name: '外观与显示', exact: true }).waitFor()
   assert.equal(await page.getByRole('heading', { name: '工作台风格', exact: true }).count(), 0)
   assert.equal(unwrap(await page.evaluate(() => window.workbench.interfacePreferences())).preferences.visualStyle, 'classic')
-  for (const [label, id] of [['默认', 'default'], ['青绿', 'sage'], ['极夜黑', 'midnight']]) {
+  for (const [label, id] of [['日光白', 'default'], ['极夜黑', 'midnight']]) {
     await page.getByRole('button', { name: `${label}背景`, exact: true }).click()
     await page.waitForFunction(id => document.documentElement.dataset.background === id, id)
     await nav('研究报表'); await activity.scrollIntoViewIfNeeded(); await layout(id); await shot(`03-background-${id}`)
     await nav('设置')
   }
-  await page.getByRole('button', { name: '深色模式', exact: true }).click()
+  await page.getByRole('button', { name: '极夜黑背景', exact: true }).click()
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
   await nav('研究报表'); await activity.scrollIntoViewIfNeeded(); await shot('03a-classic-dark')
   await nav('设置')

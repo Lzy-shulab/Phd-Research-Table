@@ -1,0 +1,112 @@
+.submission-website, .submission-website-dialog {
+  --website-ink: var(--text-primary); --website-muted: var(--text-secondary);
+  --website-line: var(--border-default); --website-field: var(--surface-raised);
+  --website-danger: var(--danger, #b13e3e);
+}
+.submission-website { padding: 14px 0; border-top: 1px solid var(--website-line); }
+.submission-website-actions, .submission-website-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.submission-history-summary > span:first-child { display:inline-flex; align-items:center; gap:5px; }
+.submission-card .submission-history-summary { font-variant-numeric:tabular-nums; }
+.submission-website .submission-website-actions button:not(.submission-website-primary) {
+  background:var(--prism-silk),var(--prism-fill);
+  backdrop-filter:var(--prism-blur);
+  box-shadow:var(--prism-key);
+}
+.submission-website-actions button, .submission-website-form-actions button {
+  min-height: 36px; padding: 7px 12px; border-radius: 10px;
+  color: var(--accent); background: var(--surface-inset); font: inherit; cursor: pointer;
+}
+.submission-website-actions button:hover:not(:disabled), .submission-website-form-actions button:hover:not(:disabled) { background: var(--surface-workspace); }
+.submission-website-actions button.submission-website-primary, .submission-website-form-actions button.submission-website-primary { background: var(--accent); color: var(--on-accent); }
+.submission-website-actions button:disabled, .submission-website-form-actions button:disabled { opacity: .6; cursor: wait; }
+.submission-website-checked, .submission-website-help { margin: 8px 0 0; color: var(--website-muted); font-size: .9em; line-height: 1.6; }
+.submission-website-error { color: var(--website-danger); margin: 8px 0 0; line-height: 1.55; overflow-wrap: anywhere; }
+.submission-website-dialog { width: min(604px, calc(100vw - 32px)); }
+.submission-website-form { display: flex; flex-direction: column; min-height: 0; }
+.submission-website-fields { display: grid; gap: 16px; min-height: 0; overflow: auto; padding: 4px 2px 20px; }
+.submission-website-title { margin: 0; color: var(--website-ink); font-weight: 600; }
+.submission-website-fields > .submission-website-help { margin: 0; }
+.submission-website-fields label { display: grid; gap: 8px; color: var(--website-ink); }
+.submission-website-fields input { width: 100%; min-width: 0; min-height: 42px; padding: 8px 12px; border: 1px solid var(--website-line); border-radius: 10px; background: var(--website-field); color: var(--website-ink); font: inherit; }
+.submission-website-form-actions { flex-shrink: 0; padding-top: 16px; border-top: 1px solid var(--website-line); }
+.submission-website-form-actions .submission-website-primary { margin-left: auto; }
+.submission-website.is-compact, .page-submission-website {
+  --website-ink: var(--ink); --website-muted: var(--muted); --website-line: var(--line);
+  --website-field: var(--field); --website-danger: var(--danger);
+}
+.submission-website.is-compact { margin-top: 16px; padding-bottom: 0; font: var(--caption-2); }
+.is-compact .submission-website-actions button, .page-submission-website button { min-height: 40px; background: var(--field); }
+.is-compact .submission-website-actions button:hover:not(:disabled), .page-submission-website .submission-website-form-actions button:hover:not(:disabled) { background: var(--field-hover); }
+.is-compact .submission-website-actions button.submission-website-primary, .page-submission-website button.submission-website-primary { background: var(--accent-wash); color: var(--accent); }
+.page-submission-website .submission-website-form { height: 100%; font: var(--body-3); }
+.page-submission-website .submission-website-fields { flex: 1; align-content: start; }
+.page-submission-website .submission-website-fields input { min-height: 48px; }
+.page-submission-website .submission-website-form-actions { margin-top: auto; }
+
+.submission-website-actions button, .submission-remote, .submission-website-title, .submission-privacy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.submission-website-title, .submission-privacy { overflow-wrap: anywhere; }
+.submission-website-title svg, .submission-privacy svg, .submission-remote svg { flex: none; color: var(--accent); }
+.submission-privacy { align-items: flex-start; }
+.submission-privacy svg { margin-top: 3px; }
+.submission-remote {
+  flex-wrap: wrap;
+  color: var(--website-muted);
+  font-size: max(12px,.9rem);
+  line-height: 1.55;
+  margin-bottom: 10px;
+  gap: 3px 9px;
+  overflow-wrap: anywhere;
+}
+.submission-remote strong { color: var(--website-ink); font-weight: 600; }
+.submission-remote time { font-variant-numeric: tabular-nums; }
+.submission-website.is-compact .submission-remote {
+  display: grid;
+  grid-template-columns: 17px minmax(0,1fr) auto;
+  gap: 4px 8px;
+}
+.is-compact .submission-remote strong { grid-area: 2 / 2 / 3 / -1; font-size: 15px; }
+.is-compact .submission-remote time { grid-area: 1 / 3; font-size: 13px; }
+.submission-website-help { text-wrap: pretty; }
+.submission-website-fields input[type='url'] { text-overflow: ellipsis; }
+.page-submission-website .submission-website-fields input[type='url'] { font-size: 14px; }
+.submission-providers {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.12fr;
+  position: relative;
+  isolation: isolate;
+  background: var(--segment-track);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 2px;
+}
+.submission-providers .segment-marker {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9px;
+  background: var(--segment-face);
+  box-shadow: var(--elevation-control);
+  opacity: 0;
+}
+.submission-website-fields .submission-providers button {
+  min-width: 0;
+  min-height: 37px;
+  background: transparent;
+  color: var(--website-muted);
+  border-radius: 9px;
+  padding: 5px 4px;
+  font-size: clamp(13px,.9rem,15px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.submission-providers button[aria-pressed='true'] { color: var(--website-ink); font-weight: 600; }
+.submission-providers button:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .submission-website[aria-busy='true'] .submission-website-primary svg { animation: website-query 900ms linear infinite; }
+  @keyframes website-query { to { rotate: 1turn; } }
+}

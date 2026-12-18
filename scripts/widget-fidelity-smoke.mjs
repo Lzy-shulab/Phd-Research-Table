@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
-import { DatabaseSync } from 'node:sqlite'
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -15,24 +15,25 @@ const app = await electron.launch({ executablePath: resolve(executable || 'node_
 const unwrap = value => { assert.equal(value.ok, true, value.error?.message); return value.data }
 const errors = [], captures = [], checks = []
 try {
-  await app.firstWindow()
-  for (let n=0;n<100 && !app.windows().some(p=>p.url().endsWith('widget.html'));n++) await new Promise(r=>setTimeout(r,50))
-  const page = app.windows().find(p=>p.url().endsWith('widget.html'))
-  const main = app.windows().find(p=>p!==page)
-  assert.ok(page && main)
+  const rail = await app.firstWindow()
+  await openShortcut(rail,'打卡记录')
+  for (let n=0;n<100 && !app.windows().some(p=>p.url().includes('widget.html'));n++) await new Promise(r=>setTimeout(r,50))
+  const page = app.windows().find(p=>p.url().includes('widget.html'))
+  assert.ok(page)
+  page.setDefaultTimeout(9000)
   page.on('pageerror',e=>errors.push(e.message))
-  await page.waitForFunction(()=>document.querySelector('.widget-today') && !document.querySelector('.widget-today').disabled)
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.clock.setFixedTime(new Date('2026-10-30T16:29:00'))
+  await app.evaluate(({ipcMain})=>{
+    ipcMain.removeHandler('widget:weather')
+    ipcMain.handle('widget:weather',()=>({ok:true,data:{weather:{cityId:1796236,temperature:21,code:0,isDay:true,fetchedAt:Date.now()},stale:false,error:null}}))
+  })
+  await page.reload()
+  await page.locator('.desktop-today:not(:disabled)').waitFor()
   const prefs = patch => page.evaluate(p=>window.workbench.updateWidgetPreferences(p),patch).then(unwrap)
-  const boot = unwrap(await main.evaluate(()=>window.workbench.bootstrap()))
-  assert.ok(boot.databasePath.startsWith(profile))
-  const db = new DatabaseSync(boot.databasePath)
-  db.prepare('INSERT INTO app_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run('desktop.widget.weather',JSON.stringify({cityId:1796236,temperature:21,code:0,isDay:true,fetchedAt:Date.now()}))
-  db.close()
   const shanghai={id:1796236,name:'上海',region:'上海市',country:'中国',latitude:31.22,longitude:121.46}
   await prefs({scale:1,glassOpacity:.62,city:shanghai,focusText:'阅读论文'})
-  await page.waitForFunction(()=>document.querySelector('.widget-weather')?.textContent.includes('21°C'))
+  await page.waitForFunction(()=>document.querySelector('.desktop-clock-row > button')?.textContent.includes('21°'))
   const add = (date,startTime,endTime) => page.evaluate(p=>window.workbench.saveCheckin(p),{date,startTime,endTime,endsNextDay:false,notes:''}).then(unwrap)
   for(const day of ['08','09','12','13','14','15']) await add(`2026-10-${day}`,'09:00','19:00')
   await add('2026-10-16','09:00','18:30')
@@ -40,8 +41,9 @@ try {
     await add(`2026-10-${day}`,'09:00','12:00')
     await add(`2026-10-${day}`,['23','26','27','30'].includes(day)?'13:30':'13:00',end)
   }
-  await page.waitForFunction(()=>document.querySelector('.widget-period-total')?.textContent.includes('36'))
-  await page.waitForFunction(()=>document.querySelector('.widget-clock')?.textContent==='16:29')
+  await page.getByRole('button',{name:'刷新打卡'}).click()
+  await page.waitForFunction(()=>document.querySelectorAll('.desktop-today-records li').length===2)
+  await page.waitForFunction(()=>document.querySelector('.desktop-clock-row time')?.textContent==='16:29')
   await page.evaluate(()=>document.fonts.ready)
   const shot = async (id,selector='.widget-sheet') => {
     await page.evaluate(()=>{document.activeElement?.blur();window.getSelection()?.removeAllRanges()})
@@ -52,9 +54,8 @@ try {
     captures.push({id,bounds})
   }
   const close=()=>page.getByRole('button',{name:'关闭面板',exact:true}).click()
-  assert.equal(await page.locator('.widget-shell').evaluate(e=>getComputedStyle(e).backgroundImage),'none')
-  await shot('01-home','.widget-shell')
-  await page.getByRole('button',{name:'查看本周打卡明细'}).click()
+  await shot('01-home','.desktop-route')
+  await page.getByRole('button',{name:'查看本周打卡'}).click()
   assert.equal(await page.locator('.widget-attendance-row').count(),7)
   assert.equal(await page.locator('.widget-attendance-row').last().getAttribute('data-date'),'2026-11-01')
   assert.match(await page.locator('.widget-attendance-summary').innerText(),/36小时/)
@@ -63,7 +64,7 @@ try {
   checks.push({weekSevenDaysVisible:rowsFit})
   await close()
   unwrap(await page.evaluate(()=>window.workbench.saveCheckinAbsence({kind:'leave',startDate:'2026-10-25',endDate:'2026-10-25',notes:'休假'})))
-  await page.getByRole('button',{name:'查看本月打卡明细'}).click()
+  await page.getByRole('button',{name:'查看本月打卡'}).click()
   assert.equal(await page.locator('.widget-attendance-row').count(),31)
   await page.getByLabel('选择打卡月份').fill('2026-09')
   assert.equal(await page.locator('.widget-attendance-row').count(),30)
@@ -72,12 +73,13 @@ try {
   await shot('03-month')
   await close()
   await page.getByRole('button',{name:'填写打卡起止时间'}).click()
+  await page.getByRole('button',{name:'补录时段',exact:true}).click()
   await page.getByLabel('开始时间',{exact:true}).fill('09:00')
   await page.getByLabel('结束时间',{exact:true}).fill('12:00')
   await shot('04-checkin')
   await close()
   unwrap(await page.evaluate(()=>window.workbench.saveCheckinAbsence({kind:'trip',startDate:'2026-10-12',endDate:'2026-10-13',notes:'学术交流'})))
-  await page.getByRole('button',{name:'增加出差',exact:true}).click()
+  await page.getByRole('button',{name:'出差',exact:true}).click()
   await page.getByLabel('开始日期',{exact:true}).fill('2026-10-30')
   await page.getByLabel('结束日期',{exact:true}).fill('2026-10-31')
   await page.getByLabel('出差或休假备注').fill('参加学术会议')
@@ -87,7 +89,7 @@ try {
   const absences=unwrap(await page.evaluate(()=>window.workbench.researchReport())).absences
   const monthLeave=absences.find(x=>x.startDate==='2026-10-25')
   unwrap(await page.evaluate(id=>window.workbench.deleteCheckinAbsence(id),monthLeave.id))
-  await page.getByRole('button',{name:'增加休假',exact:true}).click()
+  await page.getByRole('button',{name:'休假',exact:true}).click()
   await page.getByLabel('开始日期',{exact:true}).fill('2026-10-31')
   await page.getByLabel('结束日期',{exact:true}).fill('2026-11-01')
   await page.getByLabel('出差或休假备注').fill('周末休息')
@@ -107,18 +109,18 @@ try {
   await prefs({scale:1})
   await page.clock.setFixedTime(new Date('2026-10-30T15:46:42'))
   await page.getByRole('button',{name:'心流模式',exact:true}).click()
-  await page.waitForFunction(()=>innerHeight===216)
+  await page.locator('.desktop-focus').waitFor()
   await page.clock.setFixedTime(new Date('2026-10-30T16:29:00'))
-  await page.waitForFunction(()=>document.querySelector('.widget-elapsed').textContent==='00:42:18')
-  await shot('09-focus','.widget-shell')
+  await page.waitForFunction(()=>document.querySelector('.desktop-focus output').textContent==='00:42:18')
+  await shot('09-focus','.desktop-route')
   await page.getByRole('button',{name:'结束心流'}).click()
-  await page.waitForFunction(()=>Math.abs(innerHeight-638)<=1)
+  await page.locator('.desktop-today').waitFor()
   await prefs({scale:.6})
-  await page.getByRole('button',{name:'查看本周打卡明细'}).click()
+  await page.getByRole('button',{name:'查看本周打卡'}).click()
   await shot('week-60')
   assert.equal(await page.locator('.widget-attendance-list').evaluate(e=>e.scrollWidth>e.clientWidth),false)
   await close()
   assert.deepEqual(errors,[])
-  writeFileSync(join(evidence,'report.json'),JSON.stringify({captures,checks,errors,profile,backgroundImagesInPanel:false},null,2))
+  writeFileSync(join(evidence,'report.json'),JSON.stringify({captures,checks,errors,profile},null,2))
   console.log('PASS nine matching reference states, Monday–Sunday week, month selector, date inputs, city selection, focus and 60% layout')
 } finally {await app.close()}

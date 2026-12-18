@@ -1,5 +1,7 @@
+import { openPaperLink } from '../../hooks/use-record-request'
 import { useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import {
   CalendarDays,
   Check,
@@ -47,7 +49,7 @@ export function TaskInspector({ task }: { task: Task }) {
   return (
     <motion.aside className="task-inspector" aria-label="任务详情" initial={{ x: reduced ? 0 : 18, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={reduced ? { duration: 0.08 } : settleSpring} exit={{ x: reduced ? 0 : 12, opacity: 0, transition: { duration: reduced ? 0.08 : 0.14, ease: departureEase } }}>
       <div className="inspector-top">
-        <span className="eyebrow">任务详情</span>
+        <h2>任务详情</h2>
         <Button
           variant="ghost"
           className="icon-button"
@@ -204,8 +206,8 @@ export function TaskInspector({ task }: { task: Task }) {
           </label>
         </div>
         {(linkedPaper || linkedSubmission) && <div className="task-links"><span>关联来源</span>
-          {linkedPaper && <div><button onClick={() => { useWorkbench.getState().setSection(linkedPaper.collection === 'publication' ? 'outputs' : 'literature'); if (linkedPaper.sourcePath) useLibrary.getState().openPaper(linkedPaper.id); else requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(linkedPaper.collection === 'publication' ? 'workbench:open-publication-record' : 'workbench:open-literature-record', { detail: linkedPaper.id }))) }}><FileText size={14} />{linkedPaper.title}</button><button aria-label="解除论文关联" title="解除关联；来源记录仍保留" onClick={() => edit(task.id, { linkedPaperId: null }, true)}><X size={13} /></button></div>}
-          {linkedSubmission && <div><button onClick={() => { useWorkbench.getState().setSection('submissions'); requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('workbench:open-submission-record', { detail: linkedSubmission.id }))) }}><Send size={14} />{linkedSubmission.title}</button><button aria-label="解除投稿关联" title="解除关联；来源记录仍保留" onClick={() => edit(task.id, { linkedSubmissionId: null }, true)}><X size={13} /></button></div>}
+          {linkedPaper && <div><button onClick={() => openPaperLink(linkedPaper)}><FileText size={14} />{linkedPaper.title}</button><button aria-label="解除论文关联" title="解除关联；来源记录仍保留" onClick={() => edit(task.id, { linkedPaperId: null }, true)}><X size={13} /></button></div>}
+          {linkedSubmission && <div><button onClick={() => useWorkbench.getState().openRecord({ section: 'submissions', id: linkedSubmission.id })}><Send size={14} />{linkedSubmission.title}</button><button aria-label="解除投稿关联" title="解除关联；来源记录仍保留" onClick={() => edit(task.id, { linkedSubmissionId: null }, true)}><X size={13} /></button></div>}
         </div>}
       </div>
       <div className="inspector-footer">

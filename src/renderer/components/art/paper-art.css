@@ -1,0 +1,18 @@
+.assistant-orbit {
+  width: min(420px,88%);
+  height: 132px;
+  display: block;
+  mask-image: linear-gradient(to right,transparent,#000 24% 76%,transparent);
+}
+.orbital-lines,.orbital-points { transform-origin: center; }
+@media (max-height:780px) {
+  .assistant-orbit { height: 92px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbital-lines { animation: orbit-settle .8s var(--motion-ease); transition: transform .65s var(--motion-ease); }
+  .orbital-points { transition: transform .62s cubic-bezier(.22,.91,.21,1.04); }
+  .codex-chat:focus-within .orbital-lines { transform: rotate(17deg) scale(1.025); }
+  .codex-chat:focus-within .orbital-points { transform: rotate(-38deg); }
+  @keyframes orbit-settle { from { transform: rotate(-32deg) scale(.84); opacity: .36; } }
+}
+@media (forced-colors: active) { .assistant-orbit { display:none; } }

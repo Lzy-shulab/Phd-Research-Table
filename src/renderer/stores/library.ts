@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { LibrarySnapshot, PaperVariant, Result, TranslationProgress } from '../../shared/types'
 import { useWorkbench } from './workbench'
+import { motionPolicy } from '../lib/motion-preference'
 import { ARXIV_LIBRARY_FOLDER, defaultArxivSettings } from '../../shared/arxiv'
 import { emptyPaperDaily, PAPER_DAILY_FOLDER } from '../../shared/paper-daily'
 
@@ -53,9 +54,24 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     setTimeout(() => {
       set({ reader: null })
       requestAnimationFrame(() => { void window.workbench.returnToDesktop() })
-    }, 140)
+    }, motionPolicy.matches ? 0 : 140)
   }
 }))
+
+// Several covers may report page counts during one scroll. Coalesce the
+// corresponding IPC notifications. An explicit refresh after an edit wins.
+export function observeLibraryChanges() {
+  let timer: number | undefined
+  let requestedAt = revision
+  const off = window.workbench.onLibraryChanged(() => {
+    requestedAt = revision
+    timer ??= window.setTimeout(() => {
+      timer = undefined
+      if (revision === requestedAt) void useLibrary.getState().load()
+    }, 80)
+  })
+  return () => { window.clearTimeout(timer); off() }
+}
 
 export async function libraryAction<T>(promise: Promise<Result<T>>, success?: string): Promise<T | undefined> {
   try {

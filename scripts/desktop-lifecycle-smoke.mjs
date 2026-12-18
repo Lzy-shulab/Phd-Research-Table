@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,12 +21,12 @@ const pageWith = async needle => {
 }
 try {
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button', { name: '论文阅读', exact: true }).waitFor()
+  await rail.locator('#workbench').waitFor()
   const topmost = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isAlwaysOnTop())
   if (!baseline) assert.equal(topmost, false)
   console.log('RAIL_TOPMOST', topmost)
   let started = performance.now()
-  await rail.getByRole('button', { name: '论文阅读', exact: true }).click()
+  await openShortcut(rail, '论文阅读')
   const panel = await pageWith('panel=reading')
   await panel.getByRole('button', { name: '选择 PDF 文件' }).waitFor()
   timings.readingPanelMs = Math.round(performance.now() - started)
@@ -41,8 +42,9 @@ try {
     if (!baseline) assert.equal(await main.locator('.paper-card').count(), 0)
     timings[title + '-' + Object.keys(timings).length] = Math.round(performance.now() - started)
     if (!baseline) assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w.webContents.isDestroyed() && w.webContents.getURL().includes('widget.html')).isVisible()), false)
+    const closing = main.waitForEvent('close')
     await main.getByRole('button', { name: '关闭对话框', exact: true }).click()
-    await main.getByRole('dialog').waitFor({ state: 'hidden' })
+    await closing
     if (!baseline) {
       for (let i = 0; i < 30; i++) {
         if (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w.webContents.isDestroyed() && w.webContents.getURL().includes('panel=reading')).isVisible())) break
@@ -52,38 +54,42 @@ try {
     }
     const reopenStarted = performance.now()
     await panel.getByRole('button', { name: title === 'second-paper' ? 'translation-check' : 'second-paper', exact: true }).click()
-    await main.waitForFunction(() => document.querySelector('.textLayer')?.textContent?.includes('Research'))
+    const next = await pageWith('index.html')
+    await next.waitForFunction(() => document.querySelector('.textLayer')?.textContent?.includes('Research'))
     timings['readerReturn-' + Object.keys(timings).length] = Math.round(performance.now() - reopenStarted)
     console.log('PASS close reader and open another paper')
+    const closed = next.waitForEvent('close')
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w.webContents.isDestroyed() && w.webContents.getURL().includes('index.html')).close())
-    await main.waitForEvent('close')
+    await closed
     console.log('PASS open and close', title)
   }
   if (!baseline) {
     const originalId = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w.webContents.isDestroyed() && w.webContents.getURL().includes('widget.html')).id)
     for (const [kind, name] of [['tasks', '任务总览'], ['submissions', '论文投稿'], ['checkin', '打卡记录'], ['reading', '论文阅读'], ['tasks', '任务总览']]) {
       started = performance.now()
-      await rail.getByRole('button', { name, exact: true }).click()
+      await openShortcut(rail, name)
       await panel.waitForFunction(name => document.querySelector('.desktop-header strong')?.textContent === name, name)
       timings['switch-' + kind + '-' + Object.keys(timings).length] = Math.round(performance.now() - started)
       assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && !w.webContents.isDestroyed() && w.webContents.getURL().includes('widget.html')).id), originalId)
     }
     await rail.screenshot({ path: join(out, 'rail.png') })
-    await rail.getByRole('button', { name: '打卡记录', exact: true }).click()
+    await openShortcut(rail, '打卡记录')
     await panel.getByRole('button', { name: '填写打卡起止时间' }).click()
     await panel.getByLabel('开始时间', { exact: true }).fill('18:30')
-    assert.equal(await panel.getByLabel('结束时间', { exact: true }).inputValue(), '06:30')
-    assert.equal(await panel.getByLabel('结束于次日').isChecked(), true)
-    assert.equal(await panel.getByLabel('到点提醒下班').isChecked(), true)
+    await panel.getByLabel('12 小时后提醒下班').check()
+    assert.equal(await panel.getByLabel('预计提醒时间').textContent(), '次日 06:30 提醒')
     await panel.screenshot({ path: join(out, 'checkin-auto-end.png') })
+    await panel.getByRole('button',{ name: '补录时段' }).click()
+    await panel.getByLabel('结束于次日').check()
     await panel.getByLabel('结束时间', { exact: true }).fill('07:00')
     await panel.getByLabel('开始时间', { exact: true }).fill('19:00')
     assert.equal(await panel.getByLabel('结束时间', { exact: true }).inputValue(), '07:00')
     await panel.getByRole('button', { name: '保存打卡', exact: true }).click()
     await panel.getByRole('status').filter({ hasText: '已保存' }).waitFor()
     const saved = unwrap(await panel.evaluate(() => window.workbench.researchReport())).checkins[0]
-    assert.equal(saved.reminderEnabled, true)
-    console.log('PASS automatic twelve-hour end, overnight date and saved reminder')
+    assert.equal(saved.endsNextDay, true)
+    assert.equal(saved.durationMinutes, 720)
+    console.log('PASS automatic twelve-hour reminder and persisted overnight entry')
     await panel.getByRole('button', { name: '关闭面板', exact: true }).click()
     await rail.getByRole('button', { name: '打开 PhD 工作台', exact: true }).click()
     const workbench = await pageWith('index.html')

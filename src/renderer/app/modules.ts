@@ -6,7 +6,7 @@ export const modules = [
   { id: 'outputs', label: '科研成果', icon: Award, description: '记录已发表的论文与成果。' },
   { id: 'submissions', label: '论文投稿', icon: Send, description: '记录投稿进展与返修期限。' },
   { id: 'reports', label: '研究报表', icon: ChartNoAxesCombined, description: '回顾阅读、任务、成果与津贴。' },
-  { id: 'codex', label: '研究助手', icon: Bot, description: '通过对话读取和操作科研工作台。' },
+  { id: 'codex', label: '小研 AI', icon: Bot, description: '和小研对话、查阅研究资料或安排计划。' },
   { id: 'settings', label: '设置', icon: SlidersHorizontal, description: '管理文件保存位置。' }
 ] satisfies { id: Section; label: string; icon: typeof CalendarDays; description: string }[]
 export const plannerViews = [

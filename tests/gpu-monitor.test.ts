@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseGpuStatus, parseCpolar, parseLiveGpuStatus } from '../src/domain/gpu'
 import { GpuMonitorService } from '../src/main/widget/gpu-service'
+import { gpuMonitorInterval } from '../src/shared/gpu'
 
 const device = (index: number, changes = {}) => ({ index, name: 'NVIDIA RTX A6000', utilization: 0, memory_used_mb: 128,
   memory_total_mb: 49140, processes: [], user_names: [], ...changes })
@@ -31,14 +32,29 @@ describe('GPU monitor', () => {
     expect(parsed.tunnels.map(t => t.status)).toEqual(['unknown', 'unknown'])
     expect(parsed.tunnels[0]?.url).toBe('tcp://example.cpolar.cn:12345')
   })
-  it('shares requests, refreshes GPU in the background, and caches Cpolar for five minutes', async () => {
+  it('shares requests and refreshes GPU and Cpolar once per hour', async () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-03T09:00:30Z'))
     const request = vi.fn(async input => new Response(JSON.stringify(String(input).endsWith('/api/status') ? status() : tunnels())))
     const service = new GpuMonitorService(request as typeof fetch, () => {}); services.push(service)
     await Promise.all([service.read(), service.read()]); expect(request).toHaveBeenCalledTimes(2)
-    await vi.advanceTimersByTimeAsync(60_001)
-    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/status'))).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(gpuMonitorInterval - 1)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/status'))).toHaveLength(1)
     expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/cpolar'))).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/status'))).toHaveLength(2)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/cpolar'))).toHaveLength(2)
+  })
+  it('manual GPU refresh restarts the one-hour countdown', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-03T09:00:30Z'))
+    const request = vi.fn(async input => Response.json(String(input).endsWith('/api/status') ? status() : tunnels()))
+    const service = new GpuMonitorService(request as typeof fetch, () => {}, async () => status().servers[0]); services.push(service)
+    await service.read()
+    await vi.advanceTimersByTimeAsync(gpuMonitorInterval / 2)
+    await service.read(true)
+    await vi.advanceTimersByTimeAsync(gpuMonitorInterval - 1)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/status'))).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(request.mock.calls.filter(([url]) => String(url).endsWith('/api/status'))).toHaveLength(3)
   })
   it('manual refresh bypasses GPU snapshots and Cpolar refresh triggers the website live query', async () => {
     let utilization = 1

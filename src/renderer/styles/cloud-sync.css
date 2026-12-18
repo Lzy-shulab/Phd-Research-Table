@@ -1,0 +1,19 @@
+.cloud-sync-settings { scroll-margin-top: 24px; }
+.cloud-sync-card { padding:22px; }
+.cloud-sync-login, .cloud-sync-account { display:flex; flex-wrap:wrap; align-items:end; gap:16px; }
+.cloud-sync-login label { display:grid; gap:8px; flex:1 1 220px; }
+.cloud-sync-login input { width:100%; min-height:44px; border:1px solid var(--border-default); border-radius:10px; padding:10px 12px; background:var(--surface-solid); color:var(--text-primary); }
+.cloud-sync-account { align-items:center; }
+.cloud-sync-account > div:first-child { flex:1 1 250px; overflow-wrap:anywhere; }
+.cloud-sync-account p, .cloud-sync-conflict p { margin-top:8px; }
+.cloud-sync-account label { display:flex; align-items:center; gap:8px; }
+.cloud-chat-permission { display:flex; gap:10px; align-items:flex-start; margin-top:18px; border-top:1px solid var(--divider); padding-top:18px; }
+.cloud-chat-permission input { flex:none; margin-top:3px; }
+.cloud-chat-permission small { display:block; margin-top:5px; font-size:var(--font-small); color:var(--text-secondary); line-height:1.65; }
+.cloud-sync-conflict { margin-top:20px; padding-top:20px; border-top:1px solid var(--border); }
+.cloud-sync-conflict button { margin:12px 8px 0 0; }
+.cloud-sync-versions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.cloud-sync-versions .version-detail { display:grid; gap:8px; margin-top:12px; font-size:13px; }
+.cloud-sync-versions .version-detail > div { display:grid; grid-template-columns:80px 1fr; gap:12px; }
+.cloud-sync-versions dt { color:var(--text-secondary); }
+.cloud-sync-versions dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }

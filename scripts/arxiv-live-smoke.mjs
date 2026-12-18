@@ -17,6 +17,7 @@ try {
   page.on('pageerror', (error) => result.errors.push(error.message))
   await page.locator('.planner-workspace h1').waitFor()
   await page.getByRole('navigation', { name: '科研工作空间' }).getByRole('button', { name: '文献阅读' }).click()
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByRole('navigation', { name: '文献文件夹' }).getByRole('button', { name: /Arxiv Daily/ }).click()
   const configured = await page.evaluate(() => window.workbench.saveArxivSettings({ enabled: false, daysBack: 14, maxPerDay: 1, directions: ['hyperspectral image'] }))
   assert.equal(configured.ok, true)

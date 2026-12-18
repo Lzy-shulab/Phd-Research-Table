@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { useState } from 'react'
 import { FileText, Languages, Upload } from 'lucide-react'
 import { useLibrary } from '../../stores/library'
@@ -6,7 +7,9 @@ import { Button } from '../ui/button'
 import { Dialog } from '../ui/dialog'
 
 export function ImportDialog({ paths, onClose }: { paths?: string[]; onClose: () => void }) {
-  const library = useLibrary()
+  const library = useLibrary(useShallow(({ autoTranslate, folderId, folders, load }) => ({
+    autoTranslate, folderId, folders, load
+  })))
   const [folder, setFolder] = useState(['all', 'unfiled', 'arxiv'].includes(library.folderId) ? '' : library.folderId)
   const [translate, setTranslate] = useState(library.autoTranslate)
   const [busy, setBusy] = useState(false)

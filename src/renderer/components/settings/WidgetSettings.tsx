@@ -27,9 +27,10 @@ export function WidgetSettings() {
     finally { setBusy(false) }
   }
   const hidden = snapshot?.preferences.hiddenPanels ?? []
+  const order = snapshot?.preferences.railOrder ?? desktopShortcuts
   const toggleShortcut = (id: DesktopShortcut) => update({ hiddenPanels: hidden.includes(id) ? hidden.filter(item => item !== id) : [...hidden, id] })
   return <section className="appearance-section widget-settings" id="desktop-widget-settings" aria-labelledby="widget-settings-heading">
-    <SettingsHeading icon={MonitorDot} title="桌面便签" id="widget-settings-heading"><p>只保留你需要的便签；顺序与显示状态会自动保存。</p></SettingsHeading>
+    <SettingsHeading icon={MonitorDot} title="桌面便签" id="widget-settings-heading"><p>选择桌面上的快捷入口，显示状态和顺序会自动保存。</p></SettingsHeading>
     <div className="appearance-card settings-panel">
       <div className="widget-behavior-grid">
         {[
@@ -41,10 +42,11 @@ export function WidgetSettings() {
       <div className="widget-visibility-setting">
         <div className="settings-subheading"><div><h3>显示哪些便签</h3><p>{desktopShortcuts.length - hidden.length} 个便签正在显示</p></div></div>
         <div className="widget-visibility-grid" role="group" aria-label="选择显示的桌面便签">
-          {desktopShortcuts.map(id => {
+          {order.map(id => {
             const Icon = shortcutIcons[id], visible = !hidden.includes(id)
-            return <button type="button" key={id} aria-pressed={visible} disabled={!snapshot || busy} onClick={() => { void toggleShortcut(id) }}>
-              <Icon size={19} /><span>{desktopPanelTitles[id]}</span>{visible ? <Eye size={17} /> : <EyeOff size={17} />}
+            return <button type="button" data-shortcut={id} key={id} aria-pressed={visible} disabled={!snapshot || busy} onClick={() => { void toggleShortcut(id) }}>
+              <span className="widget-choice-icon" aria-hidden="true"><Icon size={17} /></span>
+              <span>{desktopPanelTitles[id]}</span>{visible ? <Eye size={17} /> : <EyeOff size={17} />}
             </button>
           })}
         </div>

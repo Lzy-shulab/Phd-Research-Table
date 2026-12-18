@@ -45,6 +45,7 @@ try {
   unwrap(await page.evaluate(() => window.workbench.updateInterfacePreferences({ fontSize: 18, dockAutoHide: false })))
   await page.reload(); await page.getByRole('heading', { name: '今日计划', exact: true }).waitFor()
   await nav('文献阅读')
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByTestId('paper-card').getByRole('button', { name: '原文', exact: true }).click()
   for (const [mode, variant] of [['light','source'], ['dark','translated']]) {
     if (variant === 'translated') await page.getByRole('button', { name: '中英对照', exact: true }).click()

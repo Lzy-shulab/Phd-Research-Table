@@ -1,0 +1,199 @@
+:root {
+  --surface: light-dark(#f7f8fbbd, #1a1b1fd6);
+  --surface-raised: light-dark(#fffffff5, #202126f5);
+  --glass-edge: light-dark(#ffffffbe, #ffffff0d);
+  --glass-shadow: var(--prism-shadow);
+  --lift-shadow: var(--prism-shadow);
+  --track: light-dark(#52638d0e, #ffffff0f);
+  --line: light-dark(#e1e4ea, #34353c);
+  --text: light-dark(#191d26, #f6f7fb);
+  --muted: light-dark(#545e6f, #babfcd);
+  --quiet: light-dark(#707c8b, #919aaa);
+  --action: linear-gradient(150deg, light-dark(#18817e, #367fe2), light-dark(#005f5f, #194eb6));
+}
+.app-header {
+  gap: 8px;
+}
+.app-header > div:first-child {
+  min-width: 0;
+}
+.app-header .compact-companion {
+  --orb-size: clamp(44px, 12vw, 48px);
+}
+@media (max-width: 405px) {
+  .app-header {
+    gap: 4px;
+  }
+  .app-header h1 {
+    font-size: clamp(1.4rem, 7vw, 1.7rem);
+  }
+  .app-header .header-actions {
+    gap: 6px;
+  }
+  :is(.update-button, .journal-button) {
+    padding: 0 10px;
+  }
+  .sync-time {
+    font-size: 0.71rem;
+  }
+}
+.bottom-nav {
+  background: var(--prism-plane), light-dark(#f0f2f7c9, #17181cd9);
+  box-shadow:
+    var(--prism-rim),
+    0 5px 22px -7px light-dark(#18234843, #000c);
+  border-color: transparent;
+}
+.nav-lens {
+  position: absolute;
+  pointer-events: none;
+  width: calc((100% - 22px) / 5);
+  inset: 5px auto 5px 5px;
+  border-radius: 23px;
+  background: var(--prism-selected);
+  box-shadow:
+    var(--prism-key),
+    -4px 0 11px -5px #b086f273,
+    4px 0 11px -5px #78dfff80;
+}
+.nav-lens::before,
+:is(.update-button, .journal-button).syncing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.1px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  background: var(--prism-spectrum);
+  opacity: 0.88;
+}
+.bottom-nav button {
+  position: relative;
+}
+.bottom-nav button[aria-current='page'] {
+  background: none;
+  color: var(--text);
+  font-weight: 710;
+}
+.bottom-nav button[aria-current='page'] svg {
+  color: var(--accent);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 29%, transparent));
+}
+.header-actions .icon-button,
+.project-filter:not([data-active='true']),
+:is(.update-button, .journal-button),
+.button:not(.primary, .warm, .danger, .plain, .active) {
+  background: var(--prism-silk), var(--prism-fill);
+  box-shadow: var(--prism-key);
+  border-color: transparent;
+  backdrop-filter: var(--prism-blur);
+}
+:is(.update-button, .journal-button) {
+  position: relative;
+  border-radius: 24px;
+}
+:is(.update-button, .journal-button).syncing {
+  opacity: 1;
+  background: var(--prism-selected);
+}
+@property --winding {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+:is(.update-button, .journal-button).syncing::after {
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--winding),
+    transparent 3%,
+    #947ffc 28%,
+    #74e5ff 42%,
+    #fff 48%,
+    transparent 51%,
+    #f698c4 78%,
+    #817cfe 94%,
+    #fff
+  );
+}
+.button.primary {
+  background: linear-gradient(167deg, #ffffff19, transparent 54%), var(--action);
+  box-shadow:
+    inset 0 1px 1px #ffffffa1,
+    inset 0 -2px 5px #131c3b2b,
+    0 4px 14px -7px color-mix(in srgb, var(--accent) 65%, transparent);
+  backdrop-filter: var(--prism-blur);
+}
+:is(
+  .date-strip,
+  .attendance-today,
+  .attendance-periods button,
+  .quota-window,
+  .gpu-device,
+  .reset-credits,
+  .account-summary,
+  .lesson-list,
+  .checkin-list,
+  .empty-state
+) {
+  background: var(--prism-plane), var(--surface);
+  box-shadow: var(--prism-shadow);
+}
+.segments {
+  box-shadow: var(--prism-inset);
+  background: var(--track);
+}
+.segments button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--prism-silk), var(--surface-raised);
+  box-shadow: var(--prism-key);
+}
+.mobile-shell .date-strip,
+.mobile-shell .attendance-today {
+  backdrop-filter: var(--prism-blur);
+}
+.mobile-shell .task-list [data-live='true'] .event-card {
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--blue) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-lens {
+    transition: transform 0.37s cubic-bezier(0.23, 0.88, 0.2, 1.06);
+  }
+  :is(.update-button, .journal-button).syncing::after {
+    animation: winding-light 1.3s linear infinite;
+  }
+  .task-check:active {
+    animation: check-pop 0.42s ease-out;
+  }
+}
+@keyframes winding-light {
+  to {
+    --winding: 360deg;
+  }
+}
+@keyframes check-pop {
+  48% {
+    box-shadow: 0 0 0 7px #24bfd529;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --surface: var(--prism-fill);
+    --surface-raised: var(--prism-active);
+  }
+  .bottom-nav {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  .nav-lens::before,
+  :is(.update-button, .journal-button).syncing::after {
+    display: none;
+  }
+  .bottom-nav button[aria-current='page'] {
+    outline: 2px solid currentColor;
+  }
+}
+

@@ -432,7 +432,7 @@
 .arxiv-match-reason strong { min-width: 0; color: var(--text-secondary); font-size: 0.73rem; font-weight: 550; line-height: 1.55; overflow-wrap: anywhere; }
 .arxiv-candidate-actions { display: flex; justify-content: flex-end; gap: 4px; padding-top: 11px; border-top: 1px solid var(--border-subtle); }
 .arxiv-candidate-actions .button { min-height: 31px; padding: 6px 8px; font-size: 0.76rem; }
-.output-selected { background: var(--accent-soft) !important; color: var(--accent); }
+.output-selected { background: var(--accent-soft); color: var(--accent); }
 .output-filters .sidebar-link { width: 100%; }
 .publication-overview { display: flex; align-items: center; gap: 18px; padding: 24px; }
 .publication-emblem { width: 54px; height: 54px; border-radius: 16px; }

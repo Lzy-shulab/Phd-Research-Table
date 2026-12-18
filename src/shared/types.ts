@@ -1,3 +1,4 @@
+import type { CloudSyncApi } from './cloud-sync'
 export const priorities = ['none', 'low', 'medium', 'high'] as const
 export const colorKeys = ['blue', 'sage', 'violet', 'amber', 'rose', 'slate'] as const
 export const journalPartitions = ['1区', '2区', '3区', '4区', '非SCI', 'EI', '中文核心', '大学学报'] as const
@@ -9,7 +10,8 @@ export type ReadingStatus = 'unread' | 'reading' | 'done'
 export type TaskRecurrence = 'weekly'
 export type Appearance = 'system' | 'light' | 'dark'
 export type PublicationHonor = (typeof publicationHonors)[number]
-export type Section = 'planner' | 'literature' | 'outputs' | 'submissions' | 'reports' | 'codex' | 'settings'
+export const workspaceSections = ['planner', 'literature', 'outputs', 'submissions', 'reports', 'codex', 'settings'] as const
+export type Section = typeof workspaceSections[number]
 export type PlannerView =
   'inbox' | 'today' | 'upcoming' | 'calendar' | 'all' | 'completed' | 'project' | 'projects'
 export type ProjectTaskAction = 'delete' | 'retain' | 'transfer'
@@ -106,7 +108,10 @@ export interface Snapshot {
 export type ErrorCode = 'VALIDATION' | 'NOT_FOUND' | 'DATABASE' | 'UNAVAILABLE' | 'FORBIDDEN'
 export type Result<T> =
   { ok: true; data: T } | { ok: false; error: { code: ErrorCode; message: string } }
-export interface WorkbenchApi {
+export interface WorkbenchApi extends CloudSyncApi {
+  englishAudio(text:string):Promise<Result<string>>
+  englishProgress():Promise<Result<import('./english').EnglishProgress|null>>
+  saveEnglishProgress(value:import('./english').EnglishProgress,original:import('./english').EnglishProgress|null):Promise<Result<import('./english').EnglishProgress>>
   openDesktopPanel: (panel: import('./widget').DesktopPanel) => Promise<Result<void>>
   acknowledgeDesktopNotice: (id: string) => Promise<Result<import('./widget').WidgetSnapshot>>
   recognizeDesktopTask: (input: string, preferredProject?: string) => Promise<Result<DesktopTaskDraft>>
@@ -137,6 +142,8 @@ export interface WorkbenchApi {
   onOpenDesktopPaper: (handler: (paper: { id: string; variant: PaperVariant }) => void) => () => void
   onDesktopPanelShown: (handler: () => void) => () => void
   setRevisionCompleted: (id: string, completed: boolean) => Promise<Result<Submission>>
+  setReviewCompleted: (id: string, reviewId: string, completed: boolean) => Promise<Result<Submission>>
+  exportResponseLetter: (id: string) => Promise<Result<boolean>>
   updateSubmissionProgress: (id: string, patch: SubmissionProgressPatch) => Promise<Result<Submission>>
   desktopTasks: () => Promise<Result<Pick<Snapshot, 'tasks' | 'projects'>>>
   onTasksChanged: (handler: () => void) => () => void
@@ -145,7 +152,8 @@ export interface WorkbenchApi {
   updateWidgetPreferences: (patch: import('./widget').WidgetPreferencesPatch) => Promise<Result<import('./widget').WidgetSnapshot>>
   showWidget: () => Promise<Result<import('./widget').WidgetSnapshot>>
   hideWidget: () => Promise<Result<void>>
-  openWorkbench: () => Promise<Result<void>>
+  openWorkbench: (section?: 'codex') => Promise<Result<void>>
+  onOpenXiaoyan: (handler: () => void) => () => void
   setWidgetCompact: (compact: boolean) => Promise<Result<void>>
   widgetWeather: (force?: boolean) => Promise<Result<import('./widget').WidgetWeatherSnapshot>>
   searchWidgetCities: (query: string) => Promise<Result<import('./widget').WidgetCity[]>>
@@ -178,15 +186,23 @@ export interface WorkbenchApi {
   testAssistant: () => Promise<Result<string>>
   planWithAssistant: (input: import('./assistant').AssistantRequest) => Promise<Result<import('./assistant').AssistantResult>>
   interfacePreferences: () => Promise<Result<import('./interface').InterfaceSnapshot>>
+  motionPreference: () => Promise<Result<import('./interface').MotionPreference>>
+  setMotionPreference: (value: import('./interface').MotionPreference) => Promise<Result<void>>
+  onMotionPreferenceChanged: (handler: (value: import('./interface').MotionPreference) => void) => () => void
   updateInterfacePreferences: (patch: import('./interface').InterfacePatch) => Promise<Result<import('./interface').InterfacePreferences>>
   uploadBackground: () => Promise<Result<import('./interface').InterfaceSnapshot | null>>
   dailyEncouragement: (retry?: boolean) => Promise<Result<import('./encouragement').DailyEncouragement>>
   openEncouragementSource: () => Promise<Result<void>>
   onEncouragementChanged: (handler: () => void) => () => void
   submissionsSnapshot: () => Promise<Result<SubmissionSnapshot>>
-  createSubmission: (input: SubmissionInput) => Promise<Result<Submission>>
-  updateSubmission: (id: string, input: SubmissionInput) => Promise<Result<Submission>>
+  recognizeSubmission: (id?: string) => Promise<Result<import('./journal-reader').JournalReaderResult | null>>
+  createSubmission: (input: SubmissionInput, taskReviews?: string[]) => Promise<Result<Submission>>
+  updateSubmission: (id: string, input: SubmissionInput, taskReviews?: string[]) => Promise<Result<Submission>>
   deleteSubmission: (id: string) => Promise<Result<void>>
+  saveSubmissionConnection: (id: string, input: import('./submission-sync').SubmissionConnectionInput) => Promise<Result<import('./submission-sync').SubmissionConnection>>
+  refreshSubmissionStatus: (id: string) => Promise<Result<import('./submission-sync').SubmissionSyncResult>>
+  openSubmissionWebsite: (id: string) => Promise<Result<void>>
+  disconnectSubmissionWebsite: (id: string) => Promise<Result<void>>
   onSubmissionsChanged: (handler: () => void) => () => void
   onOpenSubmissions: (handler: () => void) => () => void
   enrichPaperMetadata: (id: string, input: LocalPaperMetadata) => Promise<Result<Paper>>
@@ -448,6 +464,7 @@ export interface SubmissionInput {
   reviewItems?: RevisionItem[]
 }
 export interface Submission extends Omit<SubmissionInput, 'stages'> {
+  connection?: import('./submission-sync').SubmissionConnection
   id: string
   stages: SubmissionStage[]
   submittedDate: string | null
@@ -470,6 +487,7 @@ export interface RevisionItem {
   id: string
   reviewer: string
   content: string
+  response?: string
   completed: boolean
   materialLink: string
   taskId: string | null

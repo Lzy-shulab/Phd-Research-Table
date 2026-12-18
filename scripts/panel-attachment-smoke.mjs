@@ -1,3 +1,4 @@
+import { expandRail, openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ const errors = [], positions = []
 app.on('window', page => page.on('pageerror', error => errors.push(error.message)))
 try {
   const rail = await app.firstWindow()
-  await rail.locator('[data-panel=tasks]').click()
+  await openShortcut(rail, '任务总览')
   let panel
   await waitForAsync(rail, () => Boolean(document.querySelector('[data-panel=tasks][aria-pressed=true]')))
   panel = app.windows().find(page => page.url().includes('widget.html'))
@@ -29,9 +30,9 @@ try {
       return { panel: all.find(w => w.webContents.getURL().includes('widget.html')).getBounds(),
         rail: all.find(w => w.webContents.getURL().includes('rail.html')).getBounds() }
     })
-    const gap = native.rail.x + native.rail.width - 60 - native.panel.x - native.panel.width
+    const gap = native.rail.x + native.rail.width - 54 - native.panel.x - native.panel.width
     positions.push({ ...native, gap })
-    if (!baseline) assert.ok(Math.abs(gap - 8) <= 1, `Visible tab gap: ${gap}`)
+    if (!baseline) assert.ok(Math.abs(gap - 8) <= 1, `Visible tab gap: ${gap}, bounds: ${JSON.stringify(native)}`)
   }
   await position()
   await panel.getByRole('button', { name: '收起面板', exact: true }).click()
@@ -40,18 +41,19 @@ try {
     window.panelFrames = []; window.rootAnimationFrames = 0; window.childAnimationFrames = 0
     let start, previous
     const tick = time => {
+      if (document.hidden) { requestAnimationFrame(tick); return }
       start ??= time
       if (previous) window.panelFrames.push(time - previous)
       previous = time
-      const root = document.querySelector('.desktop-panel')
-      if (root?.style.transform) window.rootAnimationFrames++
+      const root = document.querySelector('.desktop-route')
+      if (root && getComputedStyle(root).transform !== 'none') window.rootAnimationFrames++
       if ([...(root?.children ?? [])].some(child => child.style.transform)) window.childAnimationFrames++
       if (time - start < 500) requestAnimationFrame(tick)
       else window.panelProbeDone = true
     }
     requestAnimationFrame(tick)
   })
-  await rail.locator('[data-panel=tasks]').click()
+  await openShortcut(rail, '任务总览')
   await panel.waitForFunction(() => window.panelProbeDone)
   const motion = await panel.evaluate(() => {
     const frames = window.panelFrames.sort((a, b) => a - b)
@@ -64,19 +66,21 @@ try {
   }
   await panel.screenshot({ path: join(output, 'panel.png') })
   await rail.screenshot({ path: join(output, 'rail.png') })
-  for (const scale of [.6, 1]) {
+  for (const scale of [.6, .65, .7, .75, .8, .85, .9, .95, 1]) {
     await panel.evaluate(scale => window.workbench.updateWidgetPreferences({ scale }), scale)
+    await panel.waitForFunction(scale => Math.abs(innerWidth - scale * 500) <= 1 && Math.abs(innerHeight - scale * 800) <= 1, scale)
     await position()
     assert.equal(await panel.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   }
   await panel.emulateMedia({ reducedMotion: 'reduce' })
   await panel.getByRole('button', { name: '收起面板', exact: true }).click()
   await waitForAsync(rail, () => !document.querySelector('[data-panel=tasks][aria-pressed=true]'))
-  await rail.locator('[data-panel=tasks]').click()
+  await openShortcut(rail, '任务总览')
   await waitForAsync(rail, () => Boolean(document.querySelector('[data-panel=tasks][aria-pressed=true]')))
   await panel.waitForTimeout(50)
-  if (!baseline) assert.equal(await panel.locator('.desktop-panel').evaluate(root => root.style.transform), '')
+  if (!baseline) assert.equal(await panel.locator('.desktop-route').evaluate(root => getComputedStyle(root).transform), 'none')
   for (const [kind, title] of [['submissions', '论文投稿'], ['checkin', '打卡记录'], ['gpu', 'GPU 监控']]) {
+    await expandRail(rail)
     await rail.locator(`[data-panel=${kind}]`).click()
     await panel.locator('.desktop-header strong').filter({ hasText: title }).waitFor()
     assert.equal(app.windows().length, 2)

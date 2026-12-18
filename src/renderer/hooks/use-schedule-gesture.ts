@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Task } from '../../shared/types'
 import { clampMinute, minuteAtPosition, moveInterval, toMinutes, timeFromMinutes } from '../../domain/schedule'
 import { useWorkbench } from '../stores/workbench'
@@ -23,7 +23,7 @@ export function useScheduleGesture(onCreate: (slot: ScheduleSlot) => void) {
   const [preview, setPreview] = useState<Gesture | null>(null)
   const createRef = useRef(onCreate)
   createRef.current = onCreate
-  const begin = (event: ReactPointerEvent<HTMLElement>, kind: Gesture['kind'], date: string, task?: Task) => {
+  const begin = useCallback((event: ReactPointerEvent<HTMLElement>, kind: Gesture['kind'], date: string, task?: Task) => {
     if (event.button !== 0 || active.current) return
     const day = event.currentTarget.closest<HTMLElement>('.schedule-day')!
     const origin = minuteAtPosition(event.clientY - day.getBoundingClientRect().top)
@@ -36,7 +36,7 @@ export function useScheduleGesture(onCreate: (slot: ScheduleSlot) => void) {
       pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
     active.current = gesture
     setPreview(gesture)
-  }
+  }, [])
   useEffect(() => {
     let frame = 0
     const update = (x: number, y: number) => {
@@ -63,29 +63,38 @@ export function useScheduleGesture(onCreate: (slot: ScheduleSlot) => void) {
         next.end = clampMinute((g.originalEnd ?? Math.min(g.originalStart + 30, 1439)) + delta, g.originalStart + 1)
       }
       next.moved = g.moved || delta !== 0 || next.date !== g.date
+      if (next.start === g.start && next.end === g.end && next.date === g.date && next.moved === g.moved) return
       active.current = next
       setPreview(next)
     }
-    const scroll = () => {
+    let lastFrame = 0
+    const draw = (now: number) => {
+      frame = 0
       const g = active.current
       if (!g) return
       const viewport = g.day.closest<HTMLElement>('.schedule-viewport')!
       const bounds = viewport.getBoundingClientRect()
-      const heading = viewport.classList.contains('compact') ? 0 : 110
-      const dy = g.y < bounds.top + heading + 22 ? -8 : g.y > bounds.bottom - 22 ? 8 : 0
-      const dx = g.x < bounds.left + 22 ? -8 : g.x > bounds.right - 22 ? 8 : 0
-      if (dy || dx) {
+      const sticky = viewport.querySelector('.calendar-anytime')?.getBoundingClientRect().bottom
+      const top = sticky ?? bounds.top
+      const { scrollLeft, scrollTop, scrollWidth, scrollHeight, clientWidth, clientHeight } = viewport
+      const distance = lastFrame ? Math.max(1, Math.min(12, (now - lastFrame) * .48)) : 6
+      const dy = g.y < top + 22 && scrollTop > 0 ? -distance
+        : g.y > bounds.bottom - 22 && scrollTop + clientHeight < scrollHeight ? distance : 0
+      const dx = g.x < bounds.left + 22 && scrollLeft > 0 ? -distance
+        : g.x > bounds.right - 22 && scrollLeft + clientWidth < scrollWidth ? distance : 0
+      lastFrame = dx || dy ? now : 0
+      if (dx || dy) {
         viewport.scrollBy(dx, dy)
-        update(g.x, g.y)
+        frame = requestAnimationFrame(draw)
       }
-      frame = requestAnimationFrame(scroll)
+      update(g.x, g.y)
     }
     const move = (event: PointerEvent) => {
-      if (!active.current || event.pointerId !== active.current.pointerId) return
-      active.current.x = event.clientX
-      active.current.y = event.clientY
-      update(event.clientX, event.clientY)
-      if (!frame) frame = requestAnimationFrame(scroll)
+      const g = active.current
+      if (!g || event.pointerId !== g.pointerId) return
+      g.x = event.clientX
+      g.y = event.clientY
+      if (!frame) frame = requestAnimationFrame(draw)
     }
     const finish = (cancel = false) => {
       const g = active.current
@@ -93,6 +102,7 @@ export function useScheduleGesture(onCreate: (slot: ScheduleSlot) => void) {
       active.current = null
       cancelAnimationFrame(frame)
       frame = 0
+      lastFrame = 0
       if (g.day.hasPointerCapture(g.pointerId)) g.day.releasePointerCapture(g.pointerId)
       setPreview(null)
       if (cancel) return
@@ -106,7 +116,13 @@ export function useScheduleGesture(onCreate: (slot: ScheduleSlot) => void) {
         }, true)
       }
     }
-    const up = (event: PointerEvent) => { if (event.pointerId === active.current?.pointerId) finish() }
+    const up = (event: PointerEvent) => {
+      const g = active.current
+      if (!g || event.pointerId !== g.pointerId) return
+      // A quick release can occur between frames. Preserve the final minute.
+      if (frame || event.clientX !== g.x || event.clientY !== g.y) update(event.clientX, event.clientY)
+      finish()
+    }
     const cancel = () => finish(true)
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape' && active.current) { event.preventDefault(); cancel() } }
     window.addEventListener('pointermove', move)

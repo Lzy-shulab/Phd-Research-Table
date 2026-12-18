@@ -67,6 +67,7 @@ try {
   assert.deepEqual({ ...storedPast, order: plannerFixtures.past.order }, plannerFixtures.past)
   record('今日计划 exposes overdue and due-today work; All Tasks retains past, future and completed tasks without changing dates')
   await page.getByRole('navigation', { name: '科研工作空间' }).getByRole('button', { name: '文献阅读' }).click()
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.getByRole('heading', { name: '文献库', exact: true }).waitFor()
   const navLabels = await page.getByRole('navigation', { name: '文献文件夹' }).getByRole('button').allTextContents()
   assert.deepEqual(navLabels.map((text) => text.replace(/\d+$/, '')), ['全部文献', '未分类', 'Arxiv Daily'])

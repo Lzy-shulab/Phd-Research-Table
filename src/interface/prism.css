@@ -1,0 +1,138 @@
+/* Clear glass on a neutral ground. The only saturated spectral edge is
+   the one on the user's current selection or directly beneath the pointer. */
+:root {
+  --prism-plane: linear-gradient(
+    134deg,
+    light-dark(#ffffffbc, #ffffff0d),
+    transparent 49%,
+    light-dark(#d9dfed16, #ffffff03)
+  );
+  --prism-silk: linear-gradient(
+    173deg,
+    light-dark(#ffffffdc, #ffffff1e),
+    light-dark(#ffffff54, #ffffff04) 55%,
+    light-dark(#f0f2f550, #0000000c)
+  );
+  --prism-fill: light-dark(#f0f2f6ad, #f3f6ff12);
+  --prism-active: light-dark(#f2f5fcce, #ffffff1e);
+  --prism-rim:
+    inset 0 1px 0 light-dark(#fff, #ffffff3d), inset 1px 0 0 light-dark(#ffffffc9, #ffffff10),
+    inset 0 -1px 1px light-dark(#3e44521c, #ffffff08), 0 0 0 1px light-dark(#29365718, #d1dcff18);
+  --prism-shadow:
+    var(--prism-rim), 0 1px 3px -1px light-dark(#1f2a4917, #0009),
+    0 10px 22px -12px light-dark(#1f2a4933, #0009);
+  --prism-key:
+    var(--prism-rim), inset 0 -3px 6px -3px light-dark(#2539521b, #0005),
+    0 2px 3px -2px light-dark(#1a233e27, #0009), 0 6px 12px -8px light-dark(#1a233e30, #000b);
+  --prism-blur: blur(17px) saturate(130%);
+  --prism-spectrum: linear-gradient(
+    127deg,
+    #ffa584 2%,
+    #e68ded 22%,
+    #8199ff 43%,
+    #6de3ff 67%,
+    #c5beff 81%,
+    #ffbd87
+  );
+  --prism-inset:
+    inset 0 1px 2px light-dark(#21304d10, #0006), inset 0 0 0 1px light-dark(#26395512, #ffffff12),
+    0 1px 0 light-dark(#fff, #ffffff10);
+  --prism-well: light-dark(#52638d10, #f2f6ff0c);
+  --prism-selected:
+    linear-gradient(150deg, light-dark(#ffffffde, #fff2), transparent 57%),
+    linear-gradient(
+      135deg,
+      light-dark(#c5e9ff69, #789aff26),
+      light-dark(#cdc4ff40, #c597ff15) 55%,
+      light-dark(#b3fff148, #39adf529)
+    ),
+    light-dark(#ffffffcf, #16171bca);
+}
+.control-light {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483645;
+  display: block;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+  user-select: none;
+  overflow: clip;
+  contain: strict;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  background: radial-gradient(
+    ellipse 70px 48px at var(--at-x) var(--at-y),
+    light-dark(#899cff1c, #ade5ff2d),
+    light-dark(#a171ff0c, #a38dff10) 52%,
+    transparent
+  );
+}
+.control-light[data-lit] {
+  opacity: 1;
+}
+@starting-style {
+  .control-light[data-lit] {
+    opacity: 0;
+  }
+}
+.control-light::before,
+.control-light::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.control-light::before {
+  background: var(--prism-spectrum);
+  opacity: 0.34;
+}
+.control-light::after {
+  background: radial-gradient(
+    ellipse 87px 60px at var(--at-x) var(--at-y),
+    #fff 3%,
+    light-dark(#43abdc, #92efff) 19%,
+    light-dark(#8a72df, #b59bffed) 42%,
+    #ff9cbb9c 63%,
+    transparent 92%
+  );
+}
+.control-light i {
+  display: block;
+  position: absolute;
+  left: var(--at-x);
+  top: var(--at-y);
+  translate: -50% -50%;
+  height: 232px;
+  width: 232px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    transparent 15%,
+    light-dark(#52b6ec48, #66deff4d) 39%,
+    light-dark(#a089ef66, #dacfff70) 53%,
+    transparent 66%
+  );
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --prism-blur: none;
+    --prism-plane: linear-gradient(transparent, transparent);
+    --prism-silk: var(--prism-plane);
+    --prism-fill: light-dark(white, #1f2025);
+    --prism-active: light-dark(#f2f3f6, #2e3036);
+    --prism-selected: light-dark(#e2eef6, #233247);
+    --prism-rim: 0 0 0 1px light-dark(#737680, #97999e);
+    --prism-key: var(--prism-rim);
+    --prism-shadow: var(--prism-rim);
+  }
+  .control-light {
+    display: none;
+  }
+}

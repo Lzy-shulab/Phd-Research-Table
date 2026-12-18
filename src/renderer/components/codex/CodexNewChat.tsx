@@ -7,6 +7,7 @@ export function CodexNewChat() {
   const start = async () => {
     const { turns, draft, reset } = useWorkbenchCodex.getState()
     if (turns.length || draft) await reset()
+    useWorkbenchCodex.getState().open()
     document.getElementById('codex-message')?.focus()
   }
 

@@ -1,3 +1,4 @@
+import { openShortcut } from './desktop-rail-helpers.mjs'
 import assert from 'node:assert/strict'
 import { _electron as electron } from 'playwright'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -55,7 +56,7 @@ try {
   }, join(env.WORKBENCH_DATA_DIR, 'gpu-monitor-session'))
   await mockGpuCollection(app)
   const rail = await pageWith('rail.html')
-  await rail.getByRole('button', { name: 'GPU 监控', exact: true }).click()
+  await openShortcut(rail, 'GPU 监控')
   const panel = await pageWith('widget.html')
   const device = panel.locator('.gpu-device').first()
   const edit = device.getByRole('button', { name: '设置 GPU 0 使用人', exact: true })

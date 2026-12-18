@@ -1,0 +1,293 @@
+/* Use the same hit areas and state colors inside sheets and on the main canvas. */
+.button {
+  --control-fill: var(--fill);
+  --control-ink: var(--text-primary);
+  --control-hover: var(--fill-hover);
+  min-height: var(--control-size);
+  padding: 7px 14px;
+  gap: 7px;
+  line-height: 1.34;
+  font-size: var(--font-small);
+  font-weight: 600;
+  color: var(--control-ink);
+  border: 0;
+  border-radius: var(--control-radius);
+  background: var(--control-fill);
+  box-shadow: none;
+  transition: background-color var(--motion-control) ease, color var(--motion-control) ease,
+    scale var(--motion-feedback) var(--motion-ease);
+}
+.button-primary {
+  --control-fill: var(--accent);
+  --control-ink: var(--on-accent);
+  --control-hover: var(--accent-hover);
+  padding-inline: 16px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  background-image: linear-gradient(#ffffff0f,transparent 62%,#081d4b0c);
+  box-shadow: inset 0 1px 0 #ffffff55,inset 0 0 0 1px #0b366913,0 3px 6px -3px color-mix(in srgb,var(--accent) 42%,transparent);
+}
+.button-danger {
+  --control-fill: var(--danger-subtle);
+  --control-ink: var(--danger);
+  --control-hover: color-mix(in srgb, var(--danger) 7%, var(--danger-subtle));
+}
+.button-ghost {
+  --control-fill: transparent;
+  --control-ink: var(--text-secondary);
+  --control-hover: var(--fill);
+}
+.button-ghost.danger-text { --control-ink: var(--danger); --control-hover: var(--danger-subtle); }
+.button:is(.icon-button,.dialog-close) {
+  width: var(--control-size);
+  height: var(--control-size);
+  min-height: 0;
+  flex: none;
+  padding: 0;
+  border-radius: 50%;
+}
+.button.icon-button.small { width: 26px; height: 26px; }
+.button:hover:not(:disabled) {
+  background-color: var(--control-hover);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+.button:active:not(:disabled) { scale: .97; transform: none; filter: brightness(.96); }
+.button:disabled { opacity: .48; box-shadow: none; filter: none; }
+.button svg { stroke-width: 1.85; }
+.button-primary:hover:not(:disabled) {
+  box-shadow: inset 0 1px 0 #ffffff3d, 0 3px 7px -4px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+.button:not(.button-primary) .tiny-spinner { color: var(--text-muted); }
+
+:is(.segmented-control, .plan-layout-switch, .view-switch, .appearance-segments, .appearance-switch) {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  align-items: stretch;
+  border: none;
+  border-radius: 11px;
+  background: var(--segment-track);
+  box-shadow: none;
+  min-width: 0;
+}
+:is(.segmented-control, .plan-layout-switch, .view-switch, .appearance-segments, .appearance-switch) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: calc(var(--control-size) - 6px);
+  padding: 4px 11px;
+  color: var(--text-secondary);
+  font-size: var(--font-small);
+  font-weight: 500;
+  white-space: nowrap;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  transition: background-color var(--motion-control), color var(--motion-control), box-shadow var(--motion-control);
+}
+:is(.segmented-control, .plan-layout-switch, .view-switch, .appearance-segments, .appearance-switch)
+button:where(:hover:not(:disabled)) { color: var(--text-primary); background-color: var(--fill); }
+:is(.segmented-control, .plan-layout-switch, .view-switch, .appearance-segments, .appearance-switch)
+button:is([aria-pressed='true'],.selected) {
+  color: var(--text-primary);
+  background: var(--segment-face);
+  box-shadow: var(--elevation-control);
+  font-weight: 600;
+}
+.moving-segment { isolation: isolate; position: relative; }
+.moving-segment .segment-marker {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  opacity: 0;
+  border-radius: 8px;
+  background: var(--segment-face);
+  box-shadow: var(--elevation-control);
+}
+.moving-segment[data-placed='true'] button[aria-pressed='true'] { background: transparent; box-shadow: none; }
+:is(.plan-layout-switch, .view-switch) button[aria-pressed='true'] svg { color: var(--accent); }
+:is(.segmented-control, .plan-layout-switch, .view-switch, .appearance-segments, .appearance-switch) button:focus-visible {
+  position: relative;
+  outline-offset: 0;
+  z-index: 2;
+}
+
+:is(.library-search,.task-search,.submission-search,.global-search-input) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 11px;
+  min-height: var(--control-size);
+  color: var(--text-muted);
+  background: var(--field-fill);
+  border-radius: var(--r-control);
+  border: 1px solid transparent;
+  box-shadow: none;
+  outline: 2px solid transparent;
+  transition: background-color var(--motion-control), color var(--motion-control),
+    border-color var(--motion-control), outline-color var(--motion-control);
+}
+:is(.library-search,.task-search,.submission-search,.global-search-input) input {
+  background: transparent;
+  padding: 0;
+  font-size: var(--font-small);
+  line-height: 1.5;
+  height: auto;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  box-shadow: none;
+  color: var(--text-primary);
+  outline: 0;
+}
+:is(.library-search,.task-search,.submission-search,.global-search-input):focus-within {
+  border-color: var(--focus-color);
+  background: var(--surface-solid);
+  outline: 2px solid color-mix(in srgb, var(--focus-color) 20%, transparent);
+  color: var(--accent);
+}
+
+:where(.field,.inspector-field,.settings-body,.dialog-content,.report-entry-form)
+  :where(input:not([type='checkbox'],[type='radio'],[type='range'],[type='file'],[type='hidden']),textarea,select):not(.global-search-input input, .reader-dialog input) {
+  border: 1px solid var(--separator);
+  background-color: var(--field-fill);
+  border-radius: var(--r-control);
+  color: var(--text-primary);
+  font-size: var(--font-small);
+  min-height: var(--control-size);
+  line-height: 1.5;
+  box-shadow: none;
+}
+:where(.field, .inspector-field, .settings-body, .dialog-content) :where(input, select, textarea):focus-visible:not(.global-search-input input) {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 1px;
+}
+:where(.field,.inspector-field,.settings-body,.dialog-content,.report-entry-form) :where(input,textarea)[aria-invalid='true'] {
+  outline-color: var(--danger);
+  border-color: var(--danger);
+}
+.field { font-size: var(--font-small); font-weight: 600; gap: 6px; }
+:where(.field,.inspector-field,.dialog-content) :is(select,textarea,input) { font-weight: 400; }
+:where(.date-input,.time-input) input { padding-right: 34px; }
+:is(.date-input-trigger, .time-input-trigger) {
+  width: 27px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text-muted);
+  border: 0;
+  border-radius: 7px;
+  box-shadow: none;
+}
+:is(.date-input-trigger, .time-input-trigger):hover:not(:disabled) { background: var(--fill-hover); color: var(--accent); }
+:where(.task-status-filter, .sort-select, .library-toolbar > select, .submission-toolbar select,
+    .submissions-toolbar select, .report-period select, .report-period input) {
+  min-height: var(--control-size);
+  padding-block: 5px;
+  background: var(--fill);
+  color: var(--text-primary);
+  border: 0;
+  border-radius: var(--r-control);
+  font-size: var(--font-small);
+  cursor: pointer;
+}
+select option { background: var(--surface-solid); color: var(--text-primary); }
+select:not([size],[multiple]):enabled {
+  appearance: none;
+  padding-inline-end: 29px;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4.25 6.25 8 10l3.75-3.75' fill='none' stroke='%23676c77' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
+  background-size: 15px;
+}
+:root[data-theme='dark'] select:not([size],[multiple]):enabled {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4.25 6.25 8 10l3.75-3.75' fill='none' stroke='%23c9cad4' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+:where(.select-content,.report-week-menu,.capture-more-controls) {
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--glass-floating);
+  box-shadow: var(--elevation-popover);
+  backdrop-filter: var(--frost);
+}
+.select-item { border-radius: var(--r-small); color: var(--text-primary); }
+.select-item[data-highlighted] { background: var(--accent); color: var(--on-accent); }
+
+/* Sheets share a legible content surface. Keep PDF layers opaque. */
+.dialog-overlay, .book-detail-overlay {
+  background: var(--overlay);
+  backdrop-filter: blur(3px);
+}
+.dialog-content:not(.reader-dialog) {
+  border: 0;
+  border-radius: var(--r-sheet);
+  background: var(--glass-dialog);
+  color: var(--text-primary);
+  box-shadow: var(--elevation-modal);
+  backdrop-filter: none;
+}
+.dialog-content:not(.reader-dialog) > .dialog-title {
+  font-size: max(19px, 1.4rem);
+  font-weight: 700;
+  letter-spacing: -.015em;
+  color: var(--text-primary);
+  line-height: 1.32;
+  padding-right: 34px;
+}
+.dialog-content .dialog-description { font-size: var(--font-small); margin-block: 8px 18px; }
+.dialog-content .dialog-close {
+  --control-fill: var(--fill);
+  --control-hover: var(--fill-hover);
+  color: var(--text-secondary);
+  top: 17px;
+  right: 17px;
+  width: 29px;
+  height: 29px;
+}
+.dialog-content .dialog-actions { gap: 10px; flex-wrap: wrap; align-items: center; }
+.dialog-actions .button { border-radius: var(--r-pill); min-width: 66px; }
+.dialog-actions .button-primary { min-height: max(36px, 2.45rem); }
+@media (prefers-reduced-motion: no-preference) {
+  .button-primary:not(:disabled) > svg:first-child { transition: transform 175ms var(--motion-ease); }
+  .button-primary:hover:not(:disabled) > svg:first-child { transform: scale(1.08); }
+  .dialog-content .dialog-close > svg { transition: transform 160ms var(--motion-ease); }
+  .dialog-content .dialog-close:hover > svg { transform: scale(1.12); }
+}
+.dialog-content > form.project-form > .dialog-actions {
+  background: var(--glass-dialog);
+  border-color: var(--divider);
+  backdrop-filter: var(--frost);
+}
+.dialog-content form.project-form { padding: 3px 5px; margin-inline: -5px; }
+.dialog-content .field { color: var(--text-secondary); }
+:where(.field-hint,.field-error) { line-height: 1.6; }
+.toast-region { right: 22px; bottom: 88px; }
+.toast {
+  padding: 12px 14px 12px 16px;
+  border-radius: 17px;
+  background: var(--glass-floating);
+  border: none;
+  box-shadow: var(--elevation-popover);
+  backdrop-filter: var(--frost);
+  font-size: var(--font-small);
+}
+.toast-info > svg { color: var(--accent); }
+.toast-error > svg { color: var(--danger); }
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :is(.dialog-overlay,.book-detail-overlay) { backdrop-filter: none; }
+  :where(.dialog-content:not(.reader-dialog),.toast,.report-week-menu,.select-content,.capture-more-controls) {
+    background: var(--surface-solid);
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled), :is(.button,.icon-button,.paper-more):hover:not(:disabled) svg { scale: none; transform: none; }
+}

@@ -1,5 +1,6 @@
 import { app, clipboard, dialog, ipcMain, nativeTheme, powerMonitor, shell, session, type BrowserWindow } from 'electron'
 import { dirname, join } from 'node:path'
+import { writeFile } from 'node:fs/promises'
 import { z, ZodError } from 'zod'
 import { DomainError } from '../../domain/errors'
 import {
@@ -13,6 +14,9 @@ import {
   taskSeriesSchema
 } from '../../domain/validation'
 import { TaskRepository } from '../database/repositories/tasks'
+import { EnglishRepository } from '../database/repositories/english'
+import { englishAudio } from '../english-voice'
+import { englishSchema } from '../../domain/english-progress'
 import { ProjectRepository } from '../database/repositories/projects'
 import { SettingsRepository } from '../database/repositories/settings'
 import type { DatabaseConnection } from '../database/db'
@@ -25,12 +29,16 @@ import { StoragePaths } from '../library/storage-paths'
 import { LibraryRepository } from '../database/repositories/library'
 import { SubmissionRepository } from '../database/repositories/submissions'
 import { submissionProgressPatchSchema, submissionSchema } from '../../domain/submissions'
+import { responseLetter } from '../../domain/submission-reviews'
 import { SubmissionReminders } from '../submissions/reminders'
+import { SubmissionSync } from '../submissions/sync'
+import { submissionConnectionSchema } from '../../domain/submission-sync'
 import { localMetadataSchema } from '../../domain/metadata'
 import { enrichMetadata, previewPublicationMetadata } from '../library/metadata'
 import { DailyEncouragementService } from '../encouragement/service'
 import { encouragementSourcePage } from '../../shared/encouragement'
 import { InterfaceService } from '../interface/service'
+import { DeviceMotion } from '../interface/motion'
 import { interfacePatchSchema } from '../../domain/interface'
 import { translationProviders, codexReasoningEfforts } from '../../shared/translation'
 import { codexTranslationStatus } from '../library/codex-translator'
@@ -52,14 +60,15 @@ import { CheckinReminders } from '../widget/checkin-reminders'
 import { recognizeDesktopTask } from '../widget/task-capture'
 import type { DesktopNotice } from '../../shared/widget'
 import type { DesktopPanel } from '../../shared/widget'
-import { codexInputSchema, WorkbenchCodex } from '../assistant/workbench-codex'
+import { codexInputSchema, mobileCodex, WorkbenchCodex } from '../assistant/workbench-codex'
 import { installCodexCli } from '../assistant/codex-installer'
+import { CloudSyncService } from '../sync/service'
 
 export function registerIpc(
   getConnection: () => DatabaseConnection,
   getWindow: () => BrowserWindow | null,
   isTrustedUrl: (url: string) => boolean,
-  runtime?: { migrationsFolder: string; setRelocating: (value: boolean) => void; activateDatabase: (connection: DatabaseConnection) => void; getWidgetWindow?: () => BrowserWindow | null; getRailWindow?: () => BrowserWindow | null; openSubmissions?: () => void; openCheckin?: () => void; openPaper?: (id: string, variant: 'source' | 'translated') => void; checkinNotices?: (items: DesktopNotice[]) => void; refreshTaskNotices?: () => void; openDesktopPanel?: (panel: DesktopPanel) => Promise<void> | void; refreshDesktop?: () => void }
+  runtime?: { cloudSnapshots?: () => Partial<Pick<import('../../shared/cloud-sync').SyncPayloads, 'gpu' | 'codex'>>; refreshCloudSnapshots?: () => Promise<void>; migrationsFolder: string; setRelocating: (value: boolean) => void; activateDatabase: (connection: DatabaseConnection) => void; getWidgetWindow?: () => BrowserWindow | null; getRailWindow?: () => BrowserWindow | null; openSubmissions?: () => void; openCheckin?: () => void; openPaper?: (id: string, variant: 'source' | 'translated') => void; checkinNotices?: (items: DesktopNotice[]) => void; refreshTaskNotices?: () => void; openDesktopPanel?: (panel: DesktopPanel) => Promise<void> | void; refreshDesktop?: () => void }
 ): () => void {
   let relocating = false
   const requests = new Set<Promise<unknown>>()
@@ -68,10 +77,10 @@ export function registerIpc(
       const window = getWindow()
       const widget = runtime?.getWidgetWindow?.()
       const rail = runtime?.getRailWindow?.()
-      const reportChannels = ['reports:snapshot', 'reports:checkin-start', 'reports:checkin-save', 'reports:checkin-delete', 'reports:absence-save', 'reports:absence-delete', 'desktop:tasks', 'desktop:recognize-task', 'task:create', 'task:update', 'task:complete', 'submissions:snapshot', 'submission:revision-completed', 'submission:update-progress', 'desktop:library', 'desktop:reading-status', 'desktop:import-papers', 'desktop:pick-papers', 'desktop:open-paper', 'library:retry', 'library:translation-pause']
+      const reportChannels = ['reports:snapshot', 'reports:checkin-start', 'reports:checkin-save', 'reports:checkin-delete', 'reports:absence-save', 'reports:absence-delete', 'desktop:tasks', 'desktop:recognize-task', 'task:create', 'task:update', 'task:complete', 'submissions:snapshot', 'submission:revision-completed', 'submission:update-progress', 'submission:connection-save', 'submission:refresh-status', 'submission:website', 'submission:disconnect', 'desktop:library', 'desktop:reading-status', 'desktop:import-papers', 'desktop:pick-papers', 'desktop:open-paper', 'library:retry', 'library:translation-pause']
       const senderWindow = event.sender === window?.webContents ? window
-        : event.sender === widget?.webContents && reportChannels.includes(channel) ? widget
-          : event.sender === rail?.webContents && ['desktop:overview', 'desktop:reading-status', 'desktop:import-papers'].includes(channel) ? rail : null
+        : event.sender === widget?.webContents && (channel === 'interface:motion' || reportChannels.includes(channel)) ? widget
+          : event.sender === rail?.webContents && ['interface:motion', 'desktop:overview', 'desktop:reading-status', 'desktop:import-papers'].includes(channel) ? rail : null
       if (
         !senderWindow ||
         event.senderFrame !== senderWindow.webContents.mainFrame ||
@@ -85,6 +94,8 @@ export function registerIpc(
         if (channel !== 'storage:database-choose') requests.add(request)
         try {
           const data = await request
+          if (/^(task:(?:create|update|complete|delete|reorder|series-create|series-update)|project:(?:create|update|delete)|reports:(?:checkin|absence|stipend)-.+)$/.test(channel))
+            cloudSync.localChanged()
           if (/^(task:|project:)/.test(channel)) runtime?.refreshTaskNotices?.()
           if (/^(task:|project:|submission:|reports:)/.test(channel) && !channel.endsWith(':snapshot')) {
             const target = runtime?.getRailWindow?.()
@@ -124,6 +135,41 @@ export function registerIpc(
     })
   }
   const taskRepo = () => new TaskRepository(getConnection().db)
+  const broadcastCloud = (channel: string, value?: unknown) => {
+    for (const target of [getWindow(), runtime?.getWidgetWindow?.(), runtime?.getRailWindow?.()]) {
+      if (target && !target.isDestroyed()) target.webContents.send(channel, value)
+    }
+  }
+  const cloudSync = new CloudSyncService(getConnection, () => relocating,
+    () => runtime?.cloudSnapshots?.() ?? {}, () => runtime?.refreshCloudSnapshots?.() ?? Promise.resolve(),
+    status => broadcastCloud('cloud:changed', status), () => {
+      broadcastCloud('tasks:changed'); broadcastCloud('reports:changed'); broadcastCloud('desktop:overview-changed')
+      checkinReminders.refresh(); runtime?.refreshTaskNotices?.()
+    }, () => {
+      broadcastCloud('submissions:changed')
+      reminders.check()
+    })
+  handle('cloud:status', () => cloudSync.snapshot())
+  handle('english:progress',()=>new EnglishRepository(getConnection().db).read())
+  handle('english:audio', text=>englishAudio(z.string().trim().min(1).max(240).parse(text)))
+  handle('english:save',(next,prior)=>{
+    const saved=new EnglishRepository(getConnection().db).save(englishSchema.parse(next),englishSchema.nullable().parse(prior))
+    cloudSync.localChanged()
+    return saved
+  })
+  handle('cloud:login', async input => {
+    try { return await cloudSync.login(z.object({ email: z.email(), password: z.string().min(1).max(1000) }).strict().parse(input)) }
+    catch (error) { throw new DomainError('UNAVAILABLE', error instanceof Error ? error.message : '登录失败，请重试。') }
+  })
+  handle('cloud:logout', () => cloudSync.logout())
+  handle('cloud:sync', () => cloudSync.sync())
+  handle('cloud:enabled', enabled => cloudSync.setEnabled(z.boolean().parse(enabled)))
+  handle('cloud:mobile-chat', enabled => cloudSync.setMobileChatEnabled(z.boolean().parse(enabled)))
+  cloudSync.onMobileChat(mobileCodex(app.getPath('temp')))
+  handle('cloud:resolve', async (key, choice) => {
+    try { return await cloudSync.resolve(z.string().max(150).parse(key), z.enum(['local', 'remote']).parse(choice)) }
+    catch (error) { throw new DomainError('UNAVAILABLE', error instanceof Error ? error.message : '同步失败，请重试。') }
+  })
   const reportsRepo = () => new ReportsRepository(getConnection().db)
   const checkinReminders = new CheckinReminders(getConnection, () => relocating, () => runtime?.openCheckin?.(), runtime?.checkinNotices)
   checkinReminders.refresh()
@@ -189,6 +235,13 @@ export function registerIpc(
   handle('assistant:plan', (input) => assistant.run(assistantRequestSchema.parse(input)))
   const interfaceService = new InterfaceService(() => new SettingsRepository(getConnection().db), getWindow)
   handle('interface:snapshot', () => interfaceService.snapshot())
+  const motion = new DeviceMotion(app.getPath('userData'))
+  handle('interface:motion', () => motion.current)
+  handle('interface:motion-set', value => motion.set(value, preference => {
+    for (const target of [getWindow(), runtime?.getWidgetWindow?.(), runtime?.getRailWindow?.()]) {
+      if (target && !target.isDestroyed()) target.webContents.send('interface:motion-changed', preference)
+    }
+  }))
   handle('interface:update', (patch) => interfaceService.update(interfacePatchSchema.parse(patch)))
   handle('interface:upload', () => interfaceService.upload())
   const encouragement = new DailyEncouragementService(() => {
@@ -206,8 +259,18 @@ export function registerIpc(
     z.string().trim().min(1).max(500).parse(input), projectRepo().list(), taskRepo().list(), idSchema.optional().parse(preferredProject)
   ))
   const submissionRepo = () => new SubmissionRepository(getConnection().db)
-  const submissionsChanged = () => { for (const window of [getWindow(), runtime?.getWidgetWindow?.()]) if (window && !window.isDestroyed()) window.webContents.send('submissions:changed') }
+  const submissionsChanged = () => {
+    cloudSync.localChanged()
+    for (const window of [getWindow(), runtime?.getWidgetWindow?.()])
+      if (window && !window.isDestroyed()) window.webContents.send('submissions:changed')
+  }
   const reminders = new SubmissionReminders(getConnection, getWindow, () => relocating, submissionsChanged, runtime?.openSubmissions)
+  const submissionSync = new SubmissionSync(() => new SettingsRepository(getConnection().db), submissionRepo, submissionsChanged, assistant)
+  cloudSync.onJournalRequest(async (id,mode,reviewing)=>{
+    const answer=await submissionSync.refreshForMobile(id,mode,reviewing)
+    if(answer.state==='ready')reminders.check()
+    return answer
+  })
   reminders.start()
   let service: LibraryService | undefined
   const translationEngineSession = session.fromPartition('workbench-translation-engine-network', { cache: false })
@@ -234,6 +297,7 @@ export function registerIpc(
     changed: kind => {
       if (kind === 'library') { library().changed(); return }
       if (kind === 'widget') { runtime?.refreshDesktop?.(); return }
+      cloudSync.localChanged()
       if (kind === 'reports') checkinReminders.refresh()
       if (kind === 'tasks') runtime?.refreshTaskNotices?.()
       for (const target of [getWindow(), runtime?.getWidgetWindow?.()]) {
@@ -375,18 +439,58 @@ export function registerIpc(
     library().changed()
   })
   handle('metadata:online', (enabled) => { library().repo.setSetting('metadata.online', String(z.boolean().parse(enabled))); library().changed() })
-  handle('submissions:snapshot', () => ({ submissions: submissionRepo().list(), ...reminders.snapshot() }))
+  handle('submissions:snapshot', () => ({ submissions: submissionRepo().list().map(item => submissionSync.attach(item)), ...reminders.snapshot() }))
+  handle('submission:recognize', async id=>{
+    const result=await submissionSync.recognize(idSchema.optional().parse(id))
+    if(result)reminders.check()
+    return result
+  })
+  handle('submission:connection-save', (id, input) => submissionSync.save(idSchema.parse(id), submissionConnectionSchema.parse(input)))
+  handle('submission:refresh-status', async id => { const result = await submissionSync.refresh(idSchema.parse(id)); reminders.check(); return result })
+  handle('submission:website', id => submissionSync.open(idSchema.parse(id)))
+  handle('submission:disconnect', id => submissionSync.disconnect(idSchema.parse(id)))
   handle('submission:revision-completed', (id, completed) => {
     const item = submissionRepo().setRevisionCompleted(idSchema.parse(id), z.boolean().parse(completed))
     submissionsChanged(); reminders.check(); return item
+  })
+  const reviewTasksChanged = () => {
+    getWindow()?.webContents.send('tasks:changed')
+    runtime?.refreshTaskNotices?.()
+  }
+  handle('submission:review-completed', (id, reviewId, completed) => {
+    const key = idSchema.parse(reviewId)
+    const item = submissionRepo().setReviewCompleted(idSchema.parse(id), key, z.boolean().parse(completed))
+    if (item.reviewItems.some(review => review.id === key && review.taskId)) reviewTasksChanged()
+    submissionsChanged()
+    return item
+  })
+  handle('review:export-letter', async id => {
+    const item = submissionRepo().get(idSchema.parse(id))
+    const window = getWindow()
+    if (!window || !item.reviewItems.length) throw new DomainError('VALIDATION', '请先保存审稿意见。')
+    const result = await dialog.showSaveDialog(window, {
+      title: '导出回复信',
+      defaultPath: '回复信-' + (item.manuscriptId || item.title).replace(/[<>:"/\\|?*]/g, '-').slice(0, 80) + '.md',
+      filters: [{ name: 'Markdown', extensions: ['md'] }]
+    })
+    if (result.canceled || !result.filePath) return false
+    await writeFile(result.filePath, responseLetter(item), 'utf8')
+    return true
   })
   handle('submission:update-progress', (id, input) => {
     const item = submissionRepo().updateProgress(idSchema.parse(id), submissionProgressPatchSchema.parse(input))
     submissionsChanged(); reminders.check(); return item
   })
-  handle('submission:create', (input) => { const submission = submissionRepo().create(submissionSchema.parse(input)); submissionsChanged(); reminders.check(); return submission })
-  handle('submission:update', (id, input) => { const submission = submissionRepo().update(idSchema.parse(id), submissionSchema.parse(input)); submissionsChanged(); reminders.check(); return submission })
-  handle('submission:delete', (id) => { submissionRepo().delete(idSchema.parse(id)); submissionsChanged() })
+  const saveSubmission = (id: string | null, input: unknown, taskReviews: unknown) => {
+    const submission = submissionRepo().saveEditor(id, submissionSchema.parse(input), z.array(idSchema).max(100).optional().parse(taskReviews))
+    if (submission.reviewItems.some(review => review.taskId)) reviewTasksChanged()
+    submissionsChanged()
+    reminders.check()
+    return submission
+  }
+  handle('submission:create', (input, taskReviews) => saveSubmission(null, input, taskReviews))
+  handle('submission:update', (id, input, taskReviews) => saveSubmission(idSchema.parse(id), input, taskReviews))
+  handle('submission:delete', async id => { const key = idSchema.parse(id); await submissionSync.disconnect(key); submissionRepo().delete(key); submissionsChanged() })
   const storageKind = z.enum(['library', 'publication', 'arxiv'])
   handle('storage:snapshot', () => library().storage.snapshot())
   handle('storage:choose', (kind) => library().chooseStorageDirectory(storageKind.parse(kind)))
@@ -544,5 +648,5 @@ export function registerIpc(
     nativeTheme.themeSource = appearance
     return appearance
   })
-  return () => { codex.reset(); clearTimeout(countdownTimer); powerMonitor.removeListener('resume', catchUpCountdowns); checkinReminders.stop(); powerMonitor.removeListener('resume', checkinReminders.refresh); encouragement.stop(); powerMonitor.removeListener('resume', resumeEncouragement); reminders.stop(); service?.stop() }
+  return () => { cloudSync.stop(); submissionSync.stop(); codex.reset(); clearTimeout(countdownTimer); powerMonitor.removeListener('resume', catchUpCountdowns); checkinReminders.stop(); powerMonitor.removeListener('resume', checkinReminders.refresh); encouragement.stop(); powerMonitor.removeListener('resume', resumeEncouragement); reminders.stop(); service?.stop() }
 }

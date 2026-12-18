@@ -1,0 +1,253 @@
+.research-sky {
+  --orbit-a: light-dark(#4088d6, #86e9ff);
+  --orbit-b: light-dark(#9873bf, #e7b2ff);
+  --orbit-c: light-dark(#138b82, #53e6c6);
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 520px);
+  aspect-ratio: 520/224;
+  margin: auto;
+  display: grid;
+  place-items: center;
+}
+.sky-paths,
+.sky-center {
+  grid-area: 1/1;
+}
+.sky-paths {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.sky-dust {
+  stroke: var(--orbit-a);
+  stroke-dashoffset: -6;
+  --course: 23s;
+}
+.orbit-dust-1 {
+  stroke: var(--orbit-b);
+  stroke-dashoffset: -69;
+  --course: 17s;
+}
+.orbit-dust-2 {
+  stroke: light-dark(#c38124, #ffc885);
+  stroke-dashoffset: -86;
+  --course: 13s;
+}
+.research-sky::before,
+.research-sky::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.research-sky::before {
+  background: radial-gradient(
+    circle,
+    light-dark(#fff9, #829aff36),
+    light-dark(#d5edff42, #257ef020) 46%,
+    transparent 71%
+  );
+}
+.research-sky::after {
+  width: 18%;
+  border: 1.5px solid var(--orbit-a);
+  opacity: 0.24;
+}
+.sky-center {
+  position: relative;
+  z-index: 1;
+  width: 54%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.sky-center .companion-slot {
+  width: 100%;
+  --pal-h: clamp(66px, 10.4vh, 99px);
+}
+.sky-center .companion-slot .pal-button {
+  top: 50%;
+}
+.sky-center .pal-button,
+.sky-center .compact-companion {
+  pointer-events: auto;
+}
+.research-sky .sky-point {
+  --planet: light-dark(#156f76, #85faee);
+  --glass-size: 40px;
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  color: var(--planet);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.research-sky .sky-point:nth-of-type(2) {
+  --planet: light-dark(#a14b15, #ffbf87);
+  --glass-size: 34px;
+}
+.research-sky .sky-point:nth-of-type(3) {
+  --planet: light-dark(#265fa2, #a4d6ff);
+}
+.research-sky .sky-point:nth-of-type(4) {
+  --planet: light-dark(#8045a8, #e4bcff);
+  --glass-size: 38px;
+}
+.research-sky .sky-point:nth-of-type(5) {
+  --planet: light-dark(#ac4259, #ffb6cc);
+  --glass-size: 33px;
+}
+.sky-point .sky-glass {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: var(--glass-size);
+  height: var(--glass-size);
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 48% -5%, #ffffffb0, transparent 54%),
+    linear-gradient(
+      155deg,
+      light-dark(#fffffff0, #323c4bf5),
+      color-mix(in srgb, var(--planet) 12%, light-dark(#fafbff, #080e18))
+    );
+  box-shadow:
+    inset 0 1px 1px #ffffffe6,
+    inset 0 -1px 2px color-mix(in srgb, var(--planet) 60%, transparent),
+    0 4px 8px -4px light-dark(#33435b40, #000f),
+    0 8px 24px -8px color-mix(in srgb, var(--planet) 44%, transparent);
+  transition: scale 0.23s cubic-bezier(0.2, 0.8, 0.18, 1);
+}
+.sky-point .sky-glass svg {
+  width: 51%;
+  height: 51%;
+}
+.sky-label {
+  position: absolute;
+  opacity: 0;
+  top: 100%;
+  width: max-content;
+  max-width: 142px;
+  font-size: max(12px, 0.855rem);
+  font-weight: 580;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: var(--text-primary, var(--text));
+  background: var(--surface-raised);
+  padding: 5px 10px;
+  border-radius: 12px;
+  box-shadow: var(--prism-shadow);
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+.research-sky .sky-point:disabled {
+  opacity: 0.72;
+}
+.sky-point:not(:disabled):is(:hover, :focus-visible) {
+  z-index: 3;
+}
+.sky-point:not(:disabled):is(:hover, :focus-visible) .sky-glass {
+  scale: 1.14;
+}
+.sky-point:not(:disabled):is(:hover, :focus-visible) .sky-label {
+  opacity: 1;
+}
+@keyframes orbit-flight {
+  to {
+    stroke-dashoffset: var(--finish);
+  }
+}
+@keyframes orbit-ripple {
+  0% {
+    scale: 0.8;
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.35;
+  }
+  84%,
+  100% {
+    scale: 2.12;
+    opacity: 0;
+  }
+}
+@keyframes orbit-tilt {
+  from {
+    translate: -2px 2.8px;
+  }
+  to {
+    translate: 2px -3.6px;
+  }
+}
+:root[data-motion='full'] .sky-dust {
+  --finish: -106;
+  animation: orbit-flight var(--course) linear infinite;
+}
+:root[data-motion='full'] .orbit-dust-1 {
+  --finish: 31;
+}
+:root[data-motion='full'] .orbit-dust-2 {
+  --finish: -186;
+}
+:root[data-motion='full'] .research-sky::after {
+  animation: orbit-ripple 5.5s ease-out infinite;
+}
+:root[data-motion='full'] .sky-glass {
+  animation: orbit-tilt var(--period) ease-in-out var(--phase) infinite alternate;
+}
+:root[data-motion='full'] .research-sky:is(:hover, :focus-within) .sky-glass {
+  animation-play-state: paused;
+}
+:root[data-motion='reduced'] .sky-point .sky-glass {
+  transition: none;
+  scale: 1;
+}
+@media (max-height: 780px) {
+  .codex-welcome .research-sky {
+    max-width: 398px;
+  }
+  .sky-center .companion-slot {
+    --pal-h: 73px;
+  }
+}
+@media (max-width: 660px) {
+  .research-sky .sky-point {
+    width: 44px;
+    height: 44px;
+  }
+  .research-sky .sky-point .sky-glass {
+    width: clamp(30px, 8.5vw, 37px);
+    height: clamp(30px, 8.5vw, 37px);
+  }
+  .sky-label {
+    display: none;
+  }
+  .sky-center .compact-companion {
+    --orb-size: clamp(54px, 16.4vw, 73px);
+  }
+}
+@media (forced-colors: active) {
+  .sky-paths,
+  .research-sky::after {
+    display: none;
+  }
+  .sky-point .sky-glass {
+    border: 1px solid ButtonText;
+  }
+  .research-sky {
+    min-height: 160px;
+  }
+}

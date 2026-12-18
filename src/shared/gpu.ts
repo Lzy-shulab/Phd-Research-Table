@@ -1,4 +1,5 @@
 export const gpuMonitorOrigin = 'https://shulab-gpu-monitor.netlify.app'
+export const gpuMonitorInterval = 60 * 60 * 1000
 export type GpuAvailability = 'idle' | 'busy' | 'unknown'
 export interface GpuDevice {
   id: string; key: string; index: number; name: string; state: GpuAvailability

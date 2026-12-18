@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { workspaceSections } from '../shared/types'
 import { backgroundStyles, visualStyles } from '../shared/interface'
 
 const fields = {
@@ -10,8 +11,9 @@ const fields = {
   sidebarCollapsed: z.boolean(),
   encouragementHidden: z.boolean(),
   dockAutoHide: z.boolean(),
+  hiddenDockSections: z.array(z.enum(workspaceSections)).max(workspaceSections.length).transform(ids => workspaceSections.filter(id => ids.includes(id))),
   plannerDisplay: z.enum(['notes', 'list']),
-  literatureDisplay: z.enum(['cards', 'list']),
+  literatureDisplay: z.enum(['cards', 'grid', 'list']),
   publicationDisplay: z.enum(['bookcase', 'list'])
 }
 export const interfacePatchSchema = z.object(fields).partial().strict()
@@ -23,6 +25,7 @@ export const interfacePreferencesSchema = z.object({
   sidebarCollapsed: fields.sidebarCollapsed.default(false),
   encouragementHidden: fields.encouragementHidden.default(false),
   dockAutoHide: fields.dockAutoHide.default(false),
+  hiddenDockSections: fields.hiddenDockSections.default([]),
   plannerDisplay: fields.plannerDisplay.default('list'),
   literatureDisplay: fields.literatureDisplay.default('cards'),
   publicationDisplay: fields.publicationDisplay.default('bookcase'),

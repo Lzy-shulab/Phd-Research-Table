@@ -160,6 +160,7 @@ try {
   await page.getByRole('button', { name: '特大字号 18', exact: true }).scrollIntoViewIfNeeded()
   await capture('settings-type-minimum-light-18')
   await nav('文献阅读')
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.locator('.paper-card .pdf-cover img').first().waitFor()
   assert.equal(await page.locator('.paper-card').count(), 5)
   await layout('library-18', ['.main-region', '.library-toolbar', '.paper-grid', '.paper-card'])

@@ -1,5 +1,6 @@
 import type { HTMLAttributes } from 'react'
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
 import { arrivalEase } from '../../lib/motion'
 
 function DisclosureContent({ children, id, role, 'aria-labelledby': labelledBy }: HTMLAttributes<HTMLDivElement>) {

@@ -1,5 +1,8 @@
 node_modules/
 out/
+out-mobile/
+.tools/
+tmp/
 release/
 test-results/
 delete/

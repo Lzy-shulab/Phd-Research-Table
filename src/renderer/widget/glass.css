@@ -1,0 +1,126 @@
+:root {
+  --panel-base: light-dark(#fff, #000);
+  --card-glass: light-dark(#f6f7fae5, #191a1ef2);
+  --card-shadow: var(--prism-shadow);
+  --glass-shadow: var(--prism-rim);
+}
+.desktop-route {
+  background: var(--glass);
+}
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .desktop-panel .desktop-header {
+    position:relative;
+    isolation:isolate;
+  }
+  .desktop-panel .desktop-header::before {
+    position:absolute;
+    content:'';
+    inset:-10px -12px -12px;
+    z-index:-1;
+    pointer-events:none;
+    background:var(--garden-image) right 53% / cover;
+    mask-image:linear-gradient(90deg,transparent 12%,#0007 66%,#0008),
+      linear-gradient(black 24%,transparent 98%);
+    mask-composite:intersect;
+  }
+}
+.desktop-route::after {
+  box-shadow:
+    inset 0 0 0 1px light-dark(#33415d40, #e3e9ff42),
+    inset 0 2px 1px #ffffff28;
+}
+.desktop-panel .progress-ring svg.halo-gauge {
+  transform: none;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+}
+.progress-ring svg.halo-gauge .halo-tip circle {
+  fill: white;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.progress-ring svg.halo-gauge :is(.halo-arc, .halo-bed) {
+  stroke-width: 4.8;
+}
+@media (prefers-reduced-transparency: no-preference) and (prefers-contrast: no-preference) and (forced-colors: none) {
+  .desktop-route .desktop-header button:not(.compact-companion),
+  .widget-sheet > header .widget-icon-button,
+  .desktop-checkin .desktop-checkin-actions button:not(:disabled, [aria-pressed='true']),
+  .desktop-panel .desktop-add-segment,
+  .desktop-route:not([data-desktop-page='more'])
+    .desktop-panel-footer
+    button:not([aria-label='心流模式'], [aria-label='结束心流']),
+  .desktop-panel .widget-icon-button {
+    color: var(--ink);
+    background: var(--prism-silk), var(--prism-fill);
+    box-shadow: var(--prism-key);
+    backdrop-filter: var(--prism-blur);
+  }
+  .desktop-panel .desktop-tabs {
+    background: var(--prism-well);
+    box-shadow: var(--prism-inset);
+  }
+  .desktop-panel .desktop-tab-indicator {
+    background: var(--prism-selected);
+    box-shadow: var(--prism-key);
+  }
+  .desktop-panel .desktop-tab-indicator::before {
+    background: var(--prism-spectrum);
+    opacity: 0.62;
+    padding: 1px;
+    box-shadow: none;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .desktop-panel .desktop-today {
+    background: var(--prism-plane), var(--card-glass);
+    box-shadow: var(--prism-rim);
+  }
+  .desktop-panel .period-ring:hover {
+    background: var(--prism-well);
+  }
+  .desktop-panel
+    :is(
+      .desktop-progress-grid,
+      .desktop-water-reminder:not([data-due='true']),
+      .codex-window,
+      .desktop-today-records li
+    ),
+  .rail-water,
+  .rail-notice {
+    background: var(--prism-plane), var(--card-glass);
+    box-shadow: var(--prism-shadow);
+  }
+  .desktop-panel .desktop-feature-icon {
+    box-shadow:
+      inset 0 1px 1px #fff7,
+      0 3px 10px -3px color-mix(in srgb, var(--feature-start) 54%, transparent);
+  }
+  .rail-dial {
+    background:
+      var(--prism-silk),
+      linear-gradient(
+        150deg,
+        light-dark(#eceef3, #1c1d22),
+        light-dark(#fff, #0a0a0c) 46%,
+        light-dark(#e1e5ef, #22232a)
+      );
+  }
+  .dial-engraving [data-pointed]::before {
+    box-shadow: 0 0 7px 1px var(--feature-start);
+  }
+  .rail-launch-symbol {
+    background: var(--prism-plane), var(--panel-base);
+    box-shadow:
+      var(--prism-key),
+      0 0 11px -4px #809cff;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --card-glass: var(--surface-solid);
+  }
+}

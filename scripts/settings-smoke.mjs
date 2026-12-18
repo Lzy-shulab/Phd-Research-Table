@@ -112,6 +112,7 @@ try {
   assert.deepEqual((await storage()).directories, targets)
   assert.equal((await storage()).databasePath, join(dataDirectory, 'workbench.sqlite'))
   await page.getByRole('navigation', { name: '科研工作空间' }).getByRole('button', { name: '文献阅读', exact: true }).click()
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   await page.locator('.paper-card .pdf-cover img').first().waitFor()
   assert.equal(await page.locator('.paper-card .pdf-cover img').count(), 2)
   for (const paper of [oldPaper, added]) assert.ok(unwrap(await page.evaluate((id) => window.workbench.readPaper(id, 'source'), paper.id)))

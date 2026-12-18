@@ -1,0 +1,280 @@
+.xiaoyan-chat {
+  position: fixed;
+  inset: 0;
+  margin: 0 auto;
+  width: min(100%, 640px);
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  background: var(--background);
+  color: var(--text);
+  --group-fill: var(--background);
+  --motion-ease: var(--ease-out);
+}
+.xiaoyan-chat[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.xiaoyan-chat::backdrop {
+  background: var(--background);
+}
+.xiaoyan-bar {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  padding: 8px max(10px, var(--gutter) - 8px);
+}
+.xiaoyan-bar h1 {
+  font-size: 1.12rem;
+  letter-spacing: 0;
+}
+.xiaoyan-bar .icon-button {
+  background: none;
+  box-shadow: none;
+}
+.xiaoyan-bar button:last-child {
+  color: var(--accent);
+}
+.xiaoyan-main {
+  position: relative;
+  min-height: 0;
+}
+.xiaoyan-scroll {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+.xiaoyan-welcome {
+  flex: none;
+  margin: auto 0;
+  padding: 12px var(--gutter) clamp(24px, 6vh, 60px);
+  text-align: center;
+}
+.xiaoyan-orbit {
+  --orb-size: clamp(60px, 19vw, 82px);
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+  max-width: 390px;
+  min-height: 82px;
+}
+.xiaoyan-orbit > * {
+  grid-area: 1 / 1;
+}
+.xiaoyan-orbit .assistant-orbit {
+  width: 100%;
+  height: auto;
+}
+.xiaoyan-welcome h2 {
+  font-size: clamp(1.35rem, 6vw, 1.7rem);
+  font-weight: 680;
+}
+.xiaoyan-welcome p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.xiaoyan-suggestions {
+  margin: clamp(24px, 5vh, 46px) auto 0;
+  width: min(100%, 330px);
+}
+.xiaoyan-suggestions button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: start;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 9px 8px;
+  font-size: 0.96rem;
+  font-weight: 560;
+}
+.xiaoyan-suggestions button + button {
+  border-top: 1px solid var(--line);
+}
+.xiaoyan-suggestions svg:first-child {
+  color: var(--accent);
+}
+.xiaoyan-suggestions button:nth-child(2) svg:first-child {
+  color: var(--blue);
+}
+.xiaoyan-suggestions button:nth-child(3) svg:first-child {
+  color: var(--success);
+}
+.xiaoyan-suggestions svg:last-child {
+  color: var(--muted);
+}
+.xiaoyan-turns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 14px var(--gutter);
+  overflow-wrap: anywhere;
+}
+.phone-question {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 90%;
+  padding: 10px 16px;
+  border-radius: 20px 20px 5px 20px;
+  background: var(--accent-wash);
+  white-space: pre-wrap;
+}
+.phone-speaker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 14px 0 5px -5px;
+  font-size: 0.91rem;
+}
+.phone-speaker [role='status'] {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.phone-speaker strong {
+  white-space: nowrap;
+}
+.phone-speaker .light-orb {
+  height: 76%;
+}
+.phone-answer {
+  line-height: 1.75;
+  user-select: text;
+}
+.phone-answer p {
+  line-height: inherit;
+}
+.phone-answer :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1.05em;
+  letter-spacing: 0;
+}
+.phone-answer > * + * {
+  margin-block-start: 0.65em;
+}
+.phone-answer :is(ul, ol) {
+  padding-left: 1.5em;
+  margin-bottom: 0;
+}
+.phone-answer :is(pre, .codex-table) {
+  max-width: 100%;
+  overflow: auto;
+}
+.phone-answer pre,
+.phone-answer code {
+  background: var(--surface);
+  font-size: 0.92em;
+  border-radius: 8px;
+}
+.phone-answer pre {
+  padding: 12px;
+}
+.phone-answer blockquote {
+  margin-inline: 12px;
+  color: var(--muted);
+}
+.phone-answer table {
+  border-collapse: collapse;
+}
+.phone-answer :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 6px;
+}
+.chat-plain {
+  white-space: pre-wrap;
+}
+.chat-copy,
+.chat-restore {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.chat-restore {
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.chat-failure {
+  font-size: 0.94rem;
+  color: var(--error);
+}
+.xiaoyan-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: end;
+  gap: 8px;
+  margin: 8px var(--gutter) 14px;
+  background: var(--prism-silk), var(--prism-fill);
+  box-shadow: var(--prism-key);
+  border-radius: 28px;
+  padding: 6px 7px 6px 18px;
+}
+.xiaoyan-compose:focus-within {
+  outline: 1.5px solid var(--accent);
+}
+.xiaoyan-compose textarea {
+  min-height: 44px;
+  max-height: min(130px, 28vh);
+  line-height: 1.5;
+  color: inherit;
+  width: 100%;
+  padding: 10px 0;
+  resize: none;
+  outline: 0;
+  background: transparent;
+  border: 0;
+}
+.chat-send,
+.xiaoyan-chat .chat-jump {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--on-accent);
+  background: var(--action);
+  border-radius: 50%;
+}
+.chat-send:disabled {
+  color: var(--muted);
+  background: var(--track);
+  opacity: 1;
+}
+.xiaoyan-chat .chat-jump {
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 22px);
+  background: var(--surface-raised);
+  box-shadow: var(--prism-shadow);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xiaoyan-chat[open] {
+    animation: page-in var(--page-duration) var(--ease-out);
+  }
+}
+@media (max-height: 520px) {
+  .xiaoyan-welcome {
+    padding-block: 4px 12px;
+  }
+  .xiaoyan-orbit {
+    display: none;
+  }
+  .xiaoyan-suggestions {
+    margin-top: 12px;
+  }
+  .xiaoyan-suggestions button {
+    min-height: 44px;
+  }
+  .xiaoyan-compose {
+    margin-block: 4px 8px;
+  }
+}

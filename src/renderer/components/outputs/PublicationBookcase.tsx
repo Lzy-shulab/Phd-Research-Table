@@ -1,86 +1,116 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Award, BookOpen, Languages, Pencil, X } from 'lucide-react'
+import { CompactCompanion } from '../../../interface/CompactCompanion'
+import { AnimatePresence, motion } from 'motion/react'
+import { useReducedMotion } from '../../hooks/use-reduced-motion'
+import { ArrowRight, Award, BookOpen, CalendarDays, Languages, Pencil, Users, X } from 'lucide-react'
 import type { Paper } from '../../../shared/types'
 import { useLibrary } from '../../stores/library'
 import { PdfCover } from '../literature/PdfCover'
 import { Button } from '../ui/button'
+import { PublicationFan } from './PublicationFan'
+import { editionFor, editionImages, editionsReady, prepareEditions } from '../../lib/publication-editions'
+import { EditionPreview } from './IllustratedCover'
 import { publicationHonorDetails } from './publication-honors'
 import { arrivalEase, departureEase } from '../../lib/motion'
 
-function binding(id: string) {
-  let value = 0
-  for (const char of id) value = (value * 31 + char.charCodeAt(0)) >>> 0
-  return { tone: value % 8, height: 242 + (value % 6) * 13, width: 64 + (value % 3) * 7 }
-}
-
-export function PublicationBookcase({ papers, edit, translate }: { papers: Paper[]; edit: (id: string) => void; translate: (paper: Paper) => void }) {
-  const host = useRef<HTMLDivElement>(null)
+export function PublicationBookcase({ papers, order, layout, edit, translate }: {
+  papers: Paper[]
+  order: Map<string, number>
+  layout: 'fan' | 'grid'
+  edit: (id: string) => void
+  translate: (paper: Paper) => void
+}) {
+  const prints = useMemo(() => editionImages(papers), [papers])
+  const [prepared, setPrepared] = useState(() => editionsReady(prints))
+  useEffect(() => {
+    let active = true
+    if (!editionsReady(prints) || !prepared) {
+      void prepareEditions(prints).then(() => { if (active) setPrepared(true) })
+    }
+    return () => { active = false }
+  }, [prepared, prints])
+  const featured = useRef<string | null>(null)
+  const presented = useRef(false)
+  const [showPages, setShowPages] = useState(false)
   const trigger = useRef<HTMLButtonElement | null>(null)
   const handingOff = useRef(false)
-  const [perShelf, setPerShelf] = useState(10)
-  const [selection, setSelection] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [selection, setSelection] = useState<{ id: string; x: number; y: number; width: number; height: number } | null>(null)
   const [open, setOpen] = useState(false)
-  const [hovered, setHovered] = useState<string | null>(null)
   const reduced = useReducedMotion()
   const paper = papers.find((item) => item.id === selection?.id)
-  useEffect(() => {
-    const element = host.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setPerShelf(Math.max(1, Math.floor((entry.contentRect.width - 56) / 86)))
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  const rows = Array.from({ length: Math.ceil(papers.length / perShelf) }, (_, index) => papers.slice(index * perShelf, (index + 1) * perShelf))
+  const edition = paper && editionFor(paper)
+  const sharedArtwork = !!edition && (!showPages || !paper?.sourcePath) && !reduced
   const closeFor = (action: () => void) => { handingOff.current = true; setOpen(false); action() }
-  const pose = reduced ? { opacity: 0 } : {
-    opacity: .2, scale: 0.55, x: ((selection?.x ?? innerWidth / 2) - innerWidth / 2) * .65,
-    y: ((selection?.y ?? innerHeight / 2) - innerHeight / 2) * .65, rotateY: -28
+  const showDetails = (item: Paper, button: HTMLButtonElement) => {
+    const cover = layout === 'fan'
+      ? button.closest('.publication-fan')?.querySelector('.fan-card[aria-current=true] .edition-sheet')
+      : button.querySelector('.edition-thumbnail')
+    const bounds = (cover ?? button).getBoundingClientRect()
+    trigger.current = button
+    handingOff.current = false
+    featured.current = item.id
+    setSelection({ id: item.id, x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2, width: bounds.width, height: bounds.height })
+    setOpen(true)
   }
-  return <div className="publication-bookcase" ref={host} aria-label="科研成果书架">
-    {rows.map((row, shelf) => <section className="book-shelf" key={shelf} aria-label={`第 ${shelf + 1} 层书架`}>
-      <div className="book-shelf-books">{row.map((item, index) => {
-        const design = binding(item.id)
-        return <motion.div key={item.id} className="book-arrival" initial={reduced ? false : { opacity: 0.72, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.23, delay: reduced ? 0 : Math.min(index * .012, .085), ease: arrivalEase }}><motion.button type="button" className={`publication-book book-tone-${design.tone}`}
-          data-testid="publication-book" aria-label={`抽出论文 ${item.title}`} aria-haspopup="dialog" title={`${item.title}\n${item.authors}\n${item.journal} · ${item.publishedDate}`}
-          style={{ '--book-height': `${design.height}px`, '--book-width': `${design.width}px` } as CSSProperties}
-          animate={reduced ? { y: 0, rotate: 0, opacity: 1 } : open && selection?.id === item.id ? { y: -28, rotate: -5, opacity: 0.3 } : { y: hovered === item.id && !open ? -10 : 0, rotate: 0, opacity: 1 }}
-          onPointerEnter={() => { if (!open) setHovered(item.id) }} onPointerLeave={() => setHovered(null)}
-          transition={{ type: 'tween', duration: reduced ? 0 : 0.23, ease: 'easeOut' }}
-          onClick={(event) => {
-            const bounds = event.currentTarget.getBoundingClientRect()
-            trigger.current = event.currentTarget; handingOff.current = false; setHovered(null)
-            setSelection({ id: item.id, x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }); setOpen(true)
-          }}>
-          <span className="book-spine-year">{item.publishedDate.slice(0, 4) || item.year || '—'}</span>
-          <span className="book-spine-rule" aria-hidden="true" />
-          <span className="book-spine-title">{item.title}</span>
-          <span className="book-spine-author">{item.authors || '作者待补充'}</span>
-          <span className="book-spine-mark" aria-hidden="true">{item.honors.length ? <Award size={16} /> : <span />}</span>
-        </motion.button></motion.div>
-      })}</div>
-      <div className="book-shelf-ledge" aria-hidden="true" />
-      <div className="book-shelf-caption"><span>{String(shelf + 1).padStart(2, '0')} / 我的藏书</span><span>{row.length} 篇</span></div>
-    </section>)}
-    <Dialog.Root open={open && !!paper} onOpenChange={(value) => { setHovered(null); setOpen(value) }}>
-      <AnimatePresence>
+  // Expand from the actual pressed face, including a tilted side or the grid.
+  // The metadata follows the cover once the page has room to be read.
+  const offset = selection ? selection.x - innerWidth / 2 : 0
+  const pose = reduced ? { opacity: 0 } : {
+    opacity: 0, scale: selection ? Math.max(.42, Math.min(.74, selection.height / Math.min(innerHeight - 80, 710))) : .7,
+    x: offset * .89, y: selection ? (selection.y - innerHeight / 2) * .88 : 12,
+    rotateY: Math.max(-13, Math.min(13, offset * -.04)) || -6, rotateX: 5
+  }
+  if (!prepared) return <div className="publication-fan" aria-busy="true" aria-label="正在准备成果封面"><div className="fan-frame" /></div>
+  return <div className="publication-bookcase" aria-label="科研成果卡片" data-artwork={sharedArtwork || undefined}>
+    {layout === 'fan'
+      ? <PublicationFan key={papers.map(p => p.id).join('|')} papers={papers} order={order}
+          presented={presented} showPages={showPages} togglePages={() => setShowPages(value => !value)}
+          selected={featured} open={showDetails} expanded={open ? paper?.id : undefined}/>
+      : <div className="book-shelf-books">{papers.map(item => {
+        const art = editionFor(item)
+        const honor = publicationHonorDetails.find(detail => item.honors.includes(detail.id))
+        const year = item.publishedDate.slice(0, 4) || item.year || '—'
+        return <div key={item.id} className="book-arrival"><button type="button" className="publication-book"
+          data-testid="publication-book" aria-label={`查看成果 ${item.title}`} aria-haspopup="dialog" title={`${item.title}\n${item.authors}\n${item.journal} · ${item.publishedDate}`}
+          data-artwork-origin={selection?.id === item.id || undefined}
+          aria-expanded={open && selection?.id === item.id}
+          onClick={event => showDetails(item, event.currentTarget)}>
+          <span className="publication-cover-stage"><span className="publication-cover">{art && (!showPages || !item.sourcePath)
+            ? <img className="edition-thumbnail" src={art.image} alt="" loading="lazy" draggable={false}/>
+            : <PdfCover paper={item}/>}</span></span>
+          <span className="publication-card-copy">
+            <strong className="publication-card-title">{item.title}</strong>
+            <span className="publication-card-byline"><Users size={15} aria-hidden="true"/><span className="publication-card-authors">{item.authors || '作者待补充'}</span></span>
+          </span>
+          <span className="publication-card-venue-strip"><BookOpen size={18} aria-hidden="true"/><span className="publication-card-venue">{item.journal || '期刊 / 会议待补充'}</span></span>
+          <span className="publication-card-bottom">
+            <span className="publication-card-meta"><span className="publication-card-year"><CalendarDays size={14} aria-hidden="true"/>{year}</span>
+              {item.casPartition && <span className="publication-card-grade">{item.casPartition}</span>}
+              {item.jcrQuartile && <span className="publication-card-grade">{item.jcrQuartile}</span>}
+              {honor && <span className="publication-card-honor"><Award size={13} aria-hidden="true"/>{honor.shortLabel}{item.honors.length > 1 ? ` +${item.honors.length - 1}` : ''}</span>}
+            </span>
+            <span className="publication-card-open">查看详情<ArrowRight size={16} aria-hidden="true"/></span>
+          </span>
+        </button></div>
+      })}</div>}
+    <Dialog.Root open={open && !!paper} onOpenChange={setOpen}>
+      <AnimatePresence onExitComplete={() => { if (!open) setSelection(null) }}>
         {open && paper && <Dialog.Portal forceMount key={paper.id}>
-          <Dialog.Overlay forceMount asChild><motion.div className="book-detail-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0.1 : 0.2 }} /></Dialog.Overlay>
+          <Dialog.Overlay forceMount asChild><motion.div className="book-detail-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.22 }} /></Dialog.Overlay>
           <Dialog.Content forceMount asChild aria-describedby={undefined} onCloseAutoFocus={(event) => {
             event.preventDefault()
             if (!handingOff.current && trigger.current?.isConnected) trigger.current.focus({ preventScroll: true })
           }}>
-            <motion.div className={`book-detail book-tone-${binding(paper.id).tone}`} data-testid="publication-detail"
-              initial={pose} animate={{ opacity: 1, scale: 1, x: 0, y: 0, rotateY: 0 }}
-              exit={{ ...pose, opacity: 0, transition: { duration: reduced ? .08 : .2, ease: departureEase } }}
-              transition={{ type: 'tween', duration: reduced ? .08 : .34, ease: arrivalEase }}>
-              <div className="book-detail-preview">
+            <motion.div className={sharedArtwork ? 'book-detail illustrated-detail' : 'book-detail'} data-testid="publication-detail"
+              initial={sharedArtwork ? false : pose} animate={sharedArtwork ? {opacity:1} : { opacity: 1, scale: 1, x: 0, y: 0, rotateY: 0, rotateX: 0 }}
+              exit={sharedArtwork ? {opacity:[1,1,0], transition:{times:[0,.96,1], duration:.3}}
+                : { ...pose, opacity: 0, transition: { duration: reduced ? 0 : .2, ease: departureEase } }}
+              transition={{ type: 'tween', duration: reduced ? 0 : .4, ease: arrivalEase }}>
+              {edition ? <EditionPreview paper={paper} edition={edition} initialPage={showPages} source={sharedArtwork && selection ? selection : undefined}/> : paper.sourcePath && <div className="book-detail-preview">
                 <span className="book-detail-edition">{paper.publishedDate.slice(0, 4)}</span>
                 <div className="book-title-page"><PdfCover key={paper.id} paper={paper} /></div>
-              </div>
+              </div>}
               <div className="book-detail-information">
                 <div className="book-detail-scroll">
                   <Dialog.Title className="book-detail-title">{paper.title}</Dialog.Title>
@@ -109,16 +139,10 @@ export function PublicationBookcase({ papers, edit, translate }: { papers: Paper
                     {paper.translatedPath ? '阅读译文' : paper.translationStatus === 'queued' ? '等待翻译' : paper.translationStatus === 'translating' ? '翻译中…' : ['failed', 'interrupted'].includes(paper.translationStatus) ? '重试翻译' : '翻译论文'}
                   </Button>}
                   <Button onClick={() => closeFor(() => edit(paper.id))}><Pencil size={15} />编辑发表信息</Button>
+                  <CompactCompanion />
                 </div>
-                <span className="book-detail-page-number" aria-hidden="true">02</span>
               </div>
-              {!reduced && <motion.div className="book-opening-cover" aria-hidden="true"
-                initial={{ rotateY: 0, opacity: 1 }} animate={{ rotateY: -180, opacity: [1, 1, 0] }}
-                exit={{ rotateY: 0, opacity: 0, transition: { duration: .12 } }}
-                transition={{ rotateY: { delay: .08, duration: .31, ease: arrivalEase }, opacity: { delay: .08, duration: .31, times: [0, .78, 1] } }}>
-                <strong>{paper.title}</strong><span>{paper.journal} · {paper.publishedDate.slice(0, 4)}</span>
-              </motion.div>}
-              <Dialog.Close asChild><button className="book-detail-close" aria-label="放回书架"><X size={19} /></button></Dialog.Close>
+              <Dialog.Close asChild><button className="book-detail-close" aria-label="关闭成果详情"><X size={19} /></button></Dialog.Close>
             </motion.div>
           </Dialog.Content>
         </Dialog.Portal>}

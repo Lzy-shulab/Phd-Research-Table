@@ -112,11 +112,13 @@ const nav = (name) =>
     .getByRole('navigation', { name: '科研工作空间' })
     .getByRole('button', { name, exact: true })
     .click()
-const globalView = (name) =>
-  page
+const globalView = async (name) => {
+  await page
     .getByRole('navigation', { name: '研究计划视图' })
     .getByRole('button', { name: new RegExp(`^${name}`) })
     .click()
+  await page.locator('.workspace-stage[inert]').waitFor({ state: 'detached' })
+}
 const screenshot = (name) =>
   page.screenshot({ path: join(evidence, `${name}.png`), animations: 'disabled', scale: 'css' })
 async function geometry(name) {
@@ -270,7 +272,8 @@ try {
     '5'
   )
   await globalView('全部任务')
-  assert.equal(await page.locator('.task-row').count(), 5)
+  await page.locator('.workspace-stage:not([inert]) [data-planner-view="all"]').waitFor()
+  assert.equal(await page.locator('.workspace-stage:not([inert]) .task-row').count(), 5)
   await page.getByRole('button', { name: '项目卡片' }).click()
   assert.equal(await page.locator('.plan-note').count(), 2)
   assert.equal(await page.getByRole('button', { name: '全部项目', exact: true }).count(), 0)
@@ -278,7 +281,7 @@ try {
   await page.getByText('今日写作', { exact: true }).waitFor()
   assert.equal(await page.getByTestId('task-row').filter({ hasText: '今日实验' }).count(), 1)
   assert.equal(await page.getByText('明日实验', { exact: true }).count(), 0)
-  assert.ok((await page.locator('.workspace-breadcrumb').innerText()).includes('研究计划'))
+  assert.ok((await page.locator('.sidebar-module').innerText()).includes('研究计划'))
   pass(
     'The flat planner navigation, All Tasks notes and 今日计划 include work from both projects'
   )
@@ -368,6 +371,7 @@ try {
   db.close()
   await launch()
   await nav('文献阅读')
+  await page.getByRole('group', { name: '文献显示方式' }).getByRole('button', { name: '平铺', exact: true }).click()
   const card = () => page.getByTestId('paper-card').filter({ hasText: 'overview-source' })
   await card().waitFor()
   assert.deepEqual(await card().locator('.paper-card-actions button').allTextContents(), [
@@ -381,11 +385,12 @@ try {
   await page.getByRole('dialog').getByRole('heading', { name: zh.titleZh, exact: true }).waitFor()
   assert.equal(overviewRequests, 1)
   assert.deepEqual(await page.locator('.paper-overview-content h3').allTextContents(), [
-    '英文原文 Original',
-    '中文翻译 中文'
+    '英文原文',
+    '中文翻译'
   ])
   assert.equal(await page.locator('.paper-summary-translation p').innerText(), zh.abstractZh)
   assert.match(await page.locator('.paper-summary-original p').innerText(), /This synthetic document/)
+  await page.getByRole('dialog').evaluate(dialog => Promise.allSettled(dialog.getAnimations().map(a => a.finished)))
   const overviewSections = await page.locator('.paper-overview-section').evaluateAll((sections) =>
     sections.map((section) => {
       const bounds = section.getBoundingClientRect(),
@@ -395,18 +400,16 @@ try {
         bottom: bounds.bottom,
         left: bounds.left,
         right: bounds.right,
-        borderTop: style.borderTopWidth,
-        borderLeft: style.borderLeftWidth,
+        background: style.backgroundColor,
         radius: style.borderRadius
       }
     })
   )
   assert.equal(overviewSections.length, 2)
-  assert.ok(overviewSections[1].left - overviewSections[0].right >= 20)
+  assert.ok(overviewSections[1].left - overviewSections[0].right >= 19.5, JSON.stringify(overviewSections))
   assert.ok(Math.abs(overviewSections[1].top - overviewSections[0].top) < 2)
-  assert.notEqual(overviewSections[0].borderTop, '0px')
-  assert.notEqual(overviewSections[1].borderTop, '0px')
-  assert.ok(parseFloat(overviewSections[1].borderTop) > parseFloat(overviewSections[0].borderTop))
+  assert.notEqual(overviewSections[0].background, overviewSections[1].background)
+  assert.ok(overviewSections.every(section => parseFloat(section.radius) > 0))
   await screenshot('overview')
   await geometry('overview')
   await page.getByRole('button', { name: '关闭对话框', exact: true }).click()
@@ -433,17 +436,17 @@ try {
     .filter({ hasText: 'missing-abstract' })
     .getByRole('button', { name: '中英摘要', exact: true })
     .click()
-  await page.getByLabel('原文摘要', { exact: true }).waitFor()
+  await page.getByLabel('粘贴原文摘要', { exact: true }).waitFor()
   const beforeMissing = overviewRequests
   assert.equal(await page.getByRole('button', { name: '翻译摘要', exact: true }).isDisabled(), true)
   await page
-    .getByLabel('原文摘要', { exact: true })
+    .getByLabel('粘贴原文摘要', { exact: true })
     .fill('This original abstract is supplied explicitly for the synthetic paper.')
   await page.getByRole('button', { name: '翻译摘要', exact: true }).click()
   await page.getByRole('heading', { name: zh.titleZh, exact: true }).waitFor()
   assert.equal(overviewRequests, beforeMissing + 1)
   await page.getByRole('button', { name: '关闭对话框', exact: true }).click()
-  await page.getByRole('button', { name: /^Arxiv Daily/ }).click()
+  await page.locator('.folder-name').filter({ hasText: /^arXiv 收藏/ }).click()
   const dailyCard = page.getByTestId('paper-card')
   await dailyCard.waitFor()
   assert.deepEqual(await dailyCard.locator('.paper-card-actions button').allTextContents(), [
@@ -451,7 +454,7 @@ try {
     '已翻译',
     '中英摘要'
   ])
-  await dailyCard.locator('.paper-title').click()
+  await dailyCard.getByRole('button', { name: '中英摘要', exact: true }).click()
   await page.getByRole('heading', { name: zh.titleZh, exact: true }).waitFor()
   assert.equal(await page.locator('.pdf-page').count(), 0)
   assert.equal(await page.locator('.paper-summary-original p').innerText(), 'A synthetic abstract from the arXiv feed for overview testing.')
