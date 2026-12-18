@@ -3,7 +3,8 @@ param(
   [Parameter(Mandatory = $true)][string]$ArchivePath,
   [Parameter(Mandatory = $true)][string]$InstallDirectory,
   [Parameter(Mandatory = $true)][string]$ExecutableName,
-  [switch]$SkipRelaunch
+  [switch]$SkipRelaunch,
+  [switch]$Worker
 )
 $ErrorActionPreference = 'Stop'
 $updateRoot = Split-Path -Parent ([IO.Path]::GetFullPath($ArchivePath))
@@ -14,6 +15,20 @@ $statusFile = Join-Path $updateRoot 'result.json'
 $replaced = @()
 $targetClosed = $false
 try {
+  # Electron's Windows job ends when the app exits. Let a separate process
+  # prepare the archive, wait for shutdown and finish the replacement.
+  if (-not $Worker) {
+    $workerArgs = @(
+      '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+      '-File', ('"{0}"' -f $PSCommandPath), '-Worker', '-TargetPid', $TargetPid,
+      '-ArchivePath', ('"{0}"' -f $ArchivePath),
+      '-InstallDirectory', ('"{0}"' -f $updateTarget),
+      '-ExecutableName', ('"{0}"' -f $ExecutableName)
+    )
+    if ($SkipRelaunch) { $workerArgs += '-SkipRelaunch' }
+    Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList $workerArgs -WindowStyle Hidden
+    return
+  }
   Expand-Archive -LiteralPath $ArchivePath -DestinationPath $payload
   if (-not (Test-Path -LiteralPath (Join-Path $payload $ExecutableName)) -or
       -not (Test-Path -LiteralPath (Join-Path $payload 'resources\app.asar'))) { throw 'Incomplete application update package.' }
@@ -55,5 +70,7 @@ try {
   }
   @{ state = 'failed'; message = $_.Exception.Message } | ConvertTo-Json | Set-Content -LiteralPath $statusFile -Encoding UTF8
 } finally {
-  if ($targetClosed -and -not $SkipRelaunch) { Start-Process -FilePath (Join-Path $updateTarget $ExecutableName) -WorkingDirectory $updateTarget -WindowStyle Hidden }
+  if ($targetClosed -and -not $SkipRelaunch) {
+    Start-Process -FilePath (Join-Path $updateTarget $ExecutableName) -WorkingDirectory $updateTarget -ArgumentList '--workbench' -WindowStyle Normal
+  }
 }

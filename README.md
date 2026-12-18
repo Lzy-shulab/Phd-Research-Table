@@ -1,6 +1,10 @@
-# PhD 科研工作台 v0.13.1
+# PhD 科研工作台 v0.13.2
 
-[下载 Windows 工作台 0.13.1](https://github.com/Lzy-shulab/Phd-Research-Table/releases/download/v0.13.1/PhD-Research-Workbench-0.13.1-Setup.exe) · [应用内更新](#软件更新) · [预览投稿与网页识别](docs/workbench-ui/v0.13.0/preview.html) · [安卓科研便签说明](mobile/README.md)
+[下载 Windows 工作台 0.13.2](https://github.com/Lzy-shulab/Phd-Research-Table/releases/download/v0.13.2/PhD-Research-Workbench-0.13.2-Setup.exe) · [旧版如何更新](#软件更新) · [预览投稿与网页识别](docs/workbench-ui/v0.13.0/preview.html) · [安卓科研便签说明](mobile/README.md)
+
+## v0.13.2 软件更新
+
+修复点击「重启并更新」后工作台退出、更新进程也随之结束，导致重新打开时仍为旧版的问题。
 
 ## v0.13.1 专注卡与手机年度津贴
 
@@ -312,6 +316,14 @@ npm run dist:win     # 生成 Windows 运行目录及 NSIS 安装包
 工作台数据也可自定义文件夹。更改时先等待当前保存完成，使用 SQLite 一致性副本校验全部记录，再切换到新数据库；出现错误时保留原数据。数据库单独移动不会改变 PDF 的现有目录。重启通过原配置目录中的小型定位文件 workspace-location.json 找到数据库；外接磁盘不可用时会提示，不会用空库替代。下载或翻译过程中暂不迁移。
 
 ### 软件更新
+
+**从 v0.8.63 或 v0.13.1 升级**时，旧版使用本机已有的更新脚本。要继续使用应用内更新，请先做一次修复。
+
+1. 下载 [apply-update.ps1](https://github.com/Lzy-shulab/Phd-Research-Table/releases/download/v0.13.2/apply-update.ps1)。无需单独运行该文件。
+2. 右键点击工作台快捷方式，选择「打开文件所在的位置」。进入与 `PhD 科研工作台.exe` 同级的 `resources` 文件夹，用下载的文件替换同名的 `apply-update.ps1`。
+3. 按下方步骤更新。更新到 v0.13.2 后，后续版本可直接在工作台里更新。
+
+也可以直接使用 [Windows 安装包](https://github.com/Lzy-shulab/Phd-Research-Table/releases/download/v0.13.2/PhD-Research-Workbench-0.13.2-Setup.exe) 升级，跳过上述修复。
 
 在 Windows 工作台中打开「设置 → 软件更新」，点击「检查并下载更新」。工作台会从 GitHub 获取最新正式版，发现新版本后自动下载更新包。
 
